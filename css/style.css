@@ -4046,3 +4046,8 @@ body.home-light .svc-page section.lead-band { padding-top: 0.75rem; padding-bott
 .cta-dark .cta-sub { color: #8CC8FF; }
 /* Big CTA moved out of a two-column layout: its own centred row under it */
 .cta-big-wrap.cta-row { width: 100%; margin-top: 2rem; }
+
+/* "See all" link: equal space between the grey rule above it and the blue footer line below */
+.nav-travel .mega a.m-all:not(.btn):not(.mf-link) { padding: 0.85rem 0 0; }
+.nav-travel .mega.clients-mega a.m-all:not(.btn):not(.mf-link) { padding-bottom: 0.45rem; }
+.nav-travel .mega .m-all + .mega-foot { margin-top: 0; }

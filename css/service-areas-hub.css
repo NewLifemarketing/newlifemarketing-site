@@ -1,0 +1,106 @@
+/* /service-areas/ hub, on the homepage design (light hero, tight band rhythm,
+   blue-tint cards). Loaded by service-areas/index.html only; everything is
+   scoped under .sa-hub or the hub's own sa- classes. */
+
+/* Same section rhythm as the homepage (body.home-light section.band). */
+.sa-hub section.band { padding-block: clamp(2.5rem, 5vw, 4rem); }
+.sa-hub section.band.tight { padding-block: clamp(1.5rem, 3vw, 2.5rem); }
+.sa-hub .band.sa-reach { border-top: 0; padding-top: 0; }
+
+/* ---- Aerial film with the four numbers -------------------------------- */
+.sa-film {
+  position: relative; margin: 0; border-radius: 22px; overflow: hidden;
+  background: #0F3D73; aspect-ratio: 21 / 9;
+  box-shadow: 0 30px 60px -24px rgba(15, 61, 115, 0.45);
+}
+.sa-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sa-film-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 13, 20, 0) 40%, rgba(13, 13, 20, 0.78) 100%);
+}
+.sa-figs {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
+  padding: clamp(1.1rem, 2.6vw, 2rem) clamp(1.2rem, 3vw, 2.4rem);
+}
+.sa-figs li { display: flex; flex-direction: column; gap: 0.3rem; padding-left: 0.9rem; border-left: 3px solid #2196F3; color: #FFFFFF; }
+.sa-figs strong {
+  font-family: var(--font-display); font-style: italic; font-weight: 800;
+  font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1; text-transform: uppercase;
+}
+.sa-figs span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.11em; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+@media (max-width: 760px) {
+  .sa-film { aspect-ratio: auto; background: none; box-shadow: none; overflow: visible; border-radius: 0; }
+  .sa-film video { position: relative; aspect-ratio: 16 / 9; height: auto; border-radius: 18px; box-shadow: 0 20px 44px -20px rgba(15, 61, 115, 0.45); }
+  .sa-film-shade { display: none; }
+  .sa-figs { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; padding: 0.9rem 0 0; }
+  .sa-figs li { padding: 0.85rem 0.9rem; border: 1px solid #D9E5F4; border-left: 3px solid #2196F3; border-radius: 12px; background: #EEF4FB; color: #0D0D14; }
+  .sa-figs span { color: #4B4B57; }
+  .sa-figs strong { font-size: 1.45rem; }
+}
+
+/* ---- Find your city -------------------------------------------------- */
+.sa-find { margin: 0 0 1.6rem; max-width: 34rem; }
+.sa-find label { display: block; font-weight: 700; font-size: 0.92rem; margin-bottom: 0.45rem; }
+.sa-find-box { position: relative; }
+.sa-find-box svg { position: absolute; left: 1rem; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: #6C6C7A; pointer-events: none; }
+.sa-find input {
+  width: 100%; font: inherit; font-size: 1rem; color: #0D0D14;
+  padding: 0.85rem 1rem 0.85rem 2.75rem; border-radius: 12px;
+  border: 1px solid #D9E5F4; background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(13, 13, 20, 0.05);
+}
+.sa-find input:focus { outline: 2px solid #2196F3; outline-offset: 1px; border-color: #2196F3; }
+.sa-find-none { margin: 0.7rem 0 0; font-size: 0.92rem; color: #4B4B57; }
+
+/* ---- Region cards ---------------------------------------------------- */
+.sa-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.sa-rcard {
+  display: flex; flex-direction: column; gap: 0.7rem; min-width: 0;
+  padding: clamp(1.2rem, 2.4vw, 1.6rem); border-radius: 18px;
+  background: #EEF4FB; border: 1px solid #D9E5F4;
+}
+.sa-rhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1rem; }
+.sa-rcard h3 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.35rem); color: #0D0D14; }
+.sa-count { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #1565C0; white-space: nowrap; }
+.sa-rcard > p { margin: 0; font-size: 0.97rem; line-height: 1.5; color: #3A3A46; max-width: 52rem; }
+.sa-rcard .sa-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.3rem; }
+.sa-rcard .sa-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%;
+  padding: 0.5rem 0.9rem; border-radius: 999px; background: #FFFFFF; border: 1px solid #D9E5F4;
+  color: #0D0D14; text-decoration: none; font-size: 0.88rem; font-weight: 600; line-height: 1.3;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.sa-rcard .sa-chip::after { content: "\2192"; color: #2196F3; font-weight: 800; transition: transform 0.15s ease; }
+.sa-rcard .sa-chip:hover, .sa-rcard .sa-chip:focus-visible { border-color: #2196F3; color: #1565C0; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(15, 61, 115, 0.12); }
+.sa-rcard .sa-chip:hover::after { transform: translateX(2px); }
+/* Home region: full width, navy, like the B2B card on the homepage. */
+.sa-rcard.sa-home { grid-column: 1 / -1; background: #0F3D73; border-color: #0F3D73; box-shadow: 0 16px 40px rgba(15, 61, 115, 0.22); }
+.sa-home h3 { color: #FFFFFF; }
+.sa-home .sa-count { color: #8FD0FF; }
+.sa-home > p { color: rgba(255, 255, 255, 0.85); }
+.sa-home .sa-chip { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); color: #FFFFFF; }
+.sa-home .sa-chip::after { color: #8FD0FF; }
+.sa-home .sa-chip:hover, .sa-home .sa-chip:focus-visible { background: #FFFFFF; border-color: #FFFFFF; color: #0F3D73; }
+.sa-home .sa-chip:hover::after { color: #2196F3; }
+.sa-rcard[hidden], .sa-chip[hidden] { display: none; }
+@media (max-width: 860px) { .sa-regions { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .sa-rcard .sa-chip { font-size: 0.85rem; padding: 0.48rem 0.8rem; } }
+
+/* ---- Local vs anywhere ----------------------------------------------- */
+.sa-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.8rem; }
+.sa-how-card {
+  display: flex; flex-direction: column; gap: 0.55rem; padding: 1.4rem 1.4rem 1.3rem;
+  border-radius: 18px; background: #FFFFFF; border: 1px solid #E4E7EC;
+  box-shadow: 0 1px 3px rgba(13, 13, 20, 0.05);
+}
+.sa-how-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #EEF4FB; color: #1565C0; margin-bottom: 0.3rem; }
+.sa-how-ic svg { width: 24px; height: 24px; }
+.sa-how-card h3 { margin: 0; font-size: 1.2rem; color: #0D0D14; }
+.sa-how-card p { margin: 0; font-size: 0.97rem; line-height: 1.55; color: #3A3A46; }
+@media (max-width: 900px) { .sa-how { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-rcard .sa-chip, .sa-rcard .sa-chip::after { transition: none; }
+  .sa-rcard .sa-chip:hover { transform: none; }
+}

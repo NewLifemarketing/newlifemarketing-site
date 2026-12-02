@@ -1,0 +1,30 @@
+/* Homepage preview: client logo marquee. Two rows drift slowly in opposite
+   directions and fade out at both edges. Each row holds its logo set twice,
+   so translating it by -50% loops seamlessly. Preview branch only. */
+.kk-mq {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 20%, #000 80%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 20%, #000 80%, transparent 100%);
+}
+.kk-mq-row { overflow: hidden; padding: 16px 0; }
+.kk-mq-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: kkLeft var(--dur, 70s) linear infinite;
+}
+.kk-mq-row.kk-rev .kk-mq-track { animation-name: kkRight; }
+.kk-mq-track img {
+  display: block;
+  flex: none;
+  margin: 0 34px;
+  width: calc(var(--w, 130) * 1.12px);
+  height: auto;
+  max-height: 70px;
+  object-fit: contain;
+}
+@keyframes kkLeft  { from { transform: translateX(0); }    to { transform: translateX(-50%); } }
+@keyframes kkRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .kk-mq-track { animation: none; } }
+@media (max-width: 760px) {
+  .kk-mq-track img { margin: 0 20px; width: calc(var(--w, 130) * .8px); }
+}
