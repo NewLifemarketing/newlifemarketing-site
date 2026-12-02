@@ -1,0 +1,66 @@
+/* Preview: shared between the homepage and /services/.
+   Brand-logo icon tiles for the service cards, and the numbered
+   "Our Proven Systems" cards. */
+
+/* ---- Brand icon tiles: white tile, real logo in its own colours ---- */
+.pick-ic.bi { background: #FFFFFF; border: 1px solid var(--line, #E4E7EC); color: var(--blue, #2196F3); }
+.pick-ic.bi img, .pick-ic.bi svg { width: 24px; height: 24px; display: block; object-fit: contain; }
+.rich .pick:hover .pick-ic.bi, .rich .pick:focus-visible .pick-ic.bi,
+.svh-card:hover .pick-ic.bi, .svh-card:focus-visible .pick-ic.bi {
+  background: #FFFFFF; color: var(--blue, #2196F3); border-color: color-mix(in srgb, var(--blue, #2196F3) 45%, var(--line, #E4E7EC));
+}
+
+/* ---- Our Proven Systems: three numbered cards ---- */
+.svh-sys-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+.svh-sys-list > li { display: flex; min-width: 0; }
+.svh-sys {
+  flex: 1; display: flex; flex-direction: column; gap: 0.75rem; padding: 1.6rem 1.6rem 1.5rem; border-radius: 18px;
+  background: #FFFFFF; border: 1px solid var(--line); color: #0D0D14; text-decoration: none;
+  box-shadow: 0 1px 3px rgba(13, 13, 20, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.svh-sys:hover, .svh-sys:focus-visible { transform: translateY(-3px); border-color: #2196F3; box-shadow: 0 16px 36px rgba(15, 61, 115, 0.14); }
+.svh-sys-head { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.svh-num {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #2196F3, #1565C0); color: #FFFFFF; box-shadow: 0 8px 20px rgba(33, 150, 243, 0.32);
+  font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 1.35rem; line-height: 1;
+}
+.svh-sys-tag { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #1565C0; }
+.svh-sys h3 { margin: 0.2rem 0 0; font-size: clamp(1.3rem, 2.1vw, 1.6rem); color: #0D0D14; }
+.svh-sys-desc { margin: 0; color: #4B4B57; line-height: 1.55; }
+.svh-facts { list-style: none; margin: 0.2rem 0 0; padding: 0.9rem 0 0; border-top: 1px solid var(--line); display: grid; gap: 0.55rem; }
+.svh-facts li { position: relative; padding-left: 1.6rem; font-size: 0.93rem; line-height: 1.45; color: #3A3A46; }
+.svh-facts li::before {
+  content: ""; position: absolute; left: 0; top: 0.12rem; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+  background: rgba(33, 150, 243, 0.14) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231565C0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4 8-9'/></svg>") center / 70% no-repeat;
+}
+.svh-sys-go { margin-top: auto; padding-top: 0.5rem; font-weight: 700; font-size: 0.95rem; color: #1565C0; }
+.svh-sys-go span { display: inline-block; transition: transform 0.2s ease; }
+.svh-sys:hover .svh-sys-go span { transform: translateX(3px); }
+/* the flagship, in the homepage's navy card colour */
+.svh-sys.navy { background: #0F3D73; border-color: #0F3D73; color: #FFFFFF; box-shadow: 0 16px 40px rgba(15, 61, 115, 0.22); }
+.svh-sys.navy:hover, .svh-sys.navy:focus-visible { border-color: #2196F3; box-shadow: 0 20px 44px rgba(15, 61, 115, 0.32); }
+.svh-sys.navy .svh-num { background: #FFFFFF; color: #0F3D73; box-shadow: none; }
+.svh-sys.navy .svh-sys-tag, .svh-sys.navy .svh-sys-go { color: #8FD0FF; }
+.svh-sys.navy h3 { color: #FFFFFF; }
+.svh-sys.navy .svh-sys-desc { color: rgba(255, 255, 255, 0.82); }
+.svh-sys.navy .svh-facts { border-top-color: rgba(255, 255, 255, 0.18); }
+.svh-sys.navy .svh-facts li { color: rgba(255, 255, 255, 0.9); }
+.svh-sys.navy .svh-facts li::before {
+  background: rgba(255, 255, 255, 0.16) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238FD0FF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4 8-9'/></svg>") center / 70% no-repeat;
+}
+@media (max-width: 960px) { .svh-sys-list { grid-template-columns: 1fr; max-width: 40rem; } }
+@media (max-width: 620px) { .svh-sys { padding: 1.3rem 1.25rem; } .svh-num { width: 42px; height: 42px; font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .svh a.svh-card:hover, .svh-sys:hover { transform: none; }
+  .svh-sys:hover .svh-sys-go span { transform: none; }
+}
+
+
+/* ---- Homepage version: centred, no fact list ---- */
+.hp-sys-group { margin-top: 2.2rem; margin-bottom: 1rem; }
+.hp-sys .svh-sys { align-items: center; text-align: center; }
+.hp-sys .svh-sys-head { flex-direction: column; justify-content: center; gap: 0.6rem; }
+.hp-sys .svh-sys-desc { max-width: 22rem; margin: 0 auto; }
+@media (max-width: 960px) { .hp-sys.svh-sys-list { margin: 0 auto; } }
