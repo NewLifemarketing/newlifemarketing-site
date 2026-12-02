@@ -62,23 +62,7 @@ a.ih-card:hover .ih-card-media img { transform: scale(1.04); }
 .ih-page .cta-band .lead { margin: 0 auto; }
 .ih-page .cta-band .hero-ctas { margin-top: 1.8rem; }
 
-/* ---- Featured industries as the biggest thing on screen ---- */
-.ih-features {
-  position: relative;
-  width: min(1400px, calc(100vw - 32px));
-  left: 50%;
-  margin-left: calc(min(1400px, calc(100vw - 32px)) / -2);
-  gap: 2rem;
-}
-.ih-features .cs-feature { min-height: clamp(560px, 82vh, 820px); border-radius: 24px; }
-.ih-features .cs-feature-body { max-width: min(660px, 56%); padding: clamp(2rem, 4vw, 4rem); }
-.ih-features .cs-feature h3 { font-size: clamp(2rem, 3.6vw, 3.3rem); line-height: 1.05; }
-.ih-features .cs-feature p { font-size: 1.08rem; line-height: 1.55; }
-.ih-features .cs-feature-go { font-size: 1rem; }
-.ih-features .ih-stats strong { font-size: 1.9rem; }
-@media (max-width: 860px) {
-  .ih-features { width: 100%; left: 0; margin-left: 0; gap: 1.5rem; }
-  .ih-features .cs-feature { min-height: 0; border-radius: 18px; }
-  .ih-features .cs-feature-body { max-width: 100%; padding: 1.4rem 1.25rem 1.6rem; }
-  .ih-features .cs-feature h3 { font-size: 1.7rem; }
-}
+/* ---- Featured cards: industry name is the headline, one short subline ---- */
+.ih-features .cs-feature h3 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); line-height: 1; text-transform: uppercase; font-style: italic; letter-spacing: -0.01em; }
+.ih-features .cs-feature p.ih-sub { font-size: clamp(1.05rem, 1.5vw, 1.25rem); font-weight: 600; color: rgba(255, 255, 255, 0.9); line-height: 1.4; }
+@media (max-width: 860px) { .ih-features .cs-feature h3 { font-size: 2rem; } }
