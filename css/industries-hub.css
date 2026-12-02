@@ -1,0 +1,63 @@
+/* ===== /industries/ hub. Loaded on industries/index.html only. =====
+   Builds on the homepage classes in style.css: .hero-centred.hero-light,
+   .kicker / h2 / .lead headings, .cs-feature photo cards, .card, .cta-big. */
+
+.ih-page .ih-head { margin-bottom: 2rem; }
+.ih-page .ih-head .kicker { margin-bottom: 0.5rem; }
+.ih-page .ih-head h2 { margin-bottom: 0.6rem; }
+.ih-page .ih-head .lead { margin: 0; }
+
+/* ---- Two featured industries: full-width photo cards ---- */
+.ih-features { display: grid; gap: 1.5rem; }
+.ih-features .cs-feature { min-height: 480px; }
+.ih-features .cs-feature-media img { object-position: center center; }
+.ih-features .cs-feature-body { max-width: min(600px, 58%); justify-content: center; }
+.ih-features .cs-feature-body > * { margin-top: 0; }
+.ih-features .cs-feature-body > * + * { margin-top: 1rem; }
+.ih-features .cs-feature-tag { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ih-features .cs-feature h3 { text-transform: none; font-style: normal; letter-spacing: -0.01em; }
+.ih-features .cs-feature p { -webkit-line-clamp: unset; display: block; overflow: visible; }
+/* Flip the second card so the photo leads on the left */
+.ih-features .cs-feature.ih-flip .cs-feature-wash {
+  background: linear-gradient(260deg, var(--cs-color) 0%, var(--cs-color) 34%, rgba(0, 0, 0, 0) 72%);
+}
+.ih-features .cs-feature.ih-flip .cs-feature-body { margin-left: auto; }
+
+.ih-stats { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; padding: 0; margin: 0; }
+.ih-stats li {
+  flex: 1 1 11rem; min-width: 0; padding: 0.75rem 0.9rem; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.82); font-size: 0.86rem; line-height: 1.35;
+}
+.ih-stats strong {
+  display: block; color: #FFFFFF; font-family: var(--font-display); font-style: italic;
+  font-weight: 800; font-size: 1.45rem; line-height: 1.1; margin-bottom: 0.15rem;
+}
+
+@media (max-width: 860px) {
+  .ih-features .cs-feature { min-height: 0; flex-direction: column; }
+  .ih-features .cs-feature-media { position: relative; inset: auto; aspect-ratio: 16 / 10; }
+  /* photo on top, copy below on the card's own solid colour */
+  .ih-features .cs-feature-wash { display: none; }
+  .ih-features .cs-feature-body,
+  .ih-features .cs-feature.ih-flip .cs-feature-body { max-width: 100%; margin-left: 0; padding: 1.4rem 1.25rem 1.6rem; }
+}
+
+/* ---- Three secondary industries: photo cards ---- */
+.ih-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.svc-page a.card.ih-card { padding: 0; overflow: hidden; gap: 0; }
+.ih-card-media { aspect-ratio: 3 / 2; overflow: hidden; background: #E4E7EC; }
+.ih-card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+a.ih-card:hover .ih-card-media img { transform: scale(1.04); }
+.ih-card-body { display: flex; flex-direction: column; gap: 0.55rem; padding: 1.4rem 1.4rem 1.5rem; flex: 1; }
+.ih-card-body h3 { margin: 0; }
+.ih-card-body p { margin: 0; }
+.ih-card-body .go { margin-top: auto; padding-top: 0.4rem; }
+@media (max-width: 900px) { .ih-grid { grid-template-columns: 1fr; max-width: 34rem; } }
+@media (prefers-reduced-motion: reduce) { a.ih-card:hover .ih-card-media img { transform: none; } }
+
+/* ---- FAQ and closing CTA ---- */
+.ih-page .faq { max-width: 52rem; }
+.ih-page .cta-band .kicker { margin: 0 auto 0.5rem; color: var(--blue); }
+.ih-page .cta-band .lead { margin: 0 auto; }
+.ih-page .cta-band .hero-ctas { margin-top: 1.8rem; }
