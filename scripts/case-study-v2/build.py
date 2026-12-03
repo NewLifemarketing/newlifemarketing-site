@@ -22,7 +22,6 @@ import html as H, json, re, sys
 from PIL import Image
 
 idx = open('case-studies/index.html', encoding='utf-8').read()
-home = open('index.html', encoding='utf-8').read()
 v2ref = open('case-studies/aarons-thunder-bay-fall-2026/index.html', encoding='utf-8').read()
 
 SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
@@ -72,7 +71,9 @@ def grab(src, pat):
 
 LOOP_JS = grab(v2ref, r'<script>\(function\(\)\{var r=document\.querySelector\("\.csx-loop"\).*?</script>')
 FINAL_REF = grab(v2ref, r'<section class="band svc-final">.*?</section>')
-US_REF = grab(v2ref, r'<section class="csx-us">.*?</section>') + grab(home, r'<section class="band tight logo-band">.*?</section>')
+# The client logo wall comes from a case-study page, never the homepage: the homepage moved to a
+# marquee (kk-mq) on 2026-12-01 whose CSS case studies don't load, and copying it stacked every logo.
+US_REF = grab(v2ref, r'<section class="csx-us">.*?</section>') + grab(v2ref, r'<section class="band tight logo-band">.*?</section>')
 V2_LINK = grab(v2ref, r'<link rel="stylesheet" href="/css/case-study-v2\.min\.css\?v=[0-9a-f]+">')
 assert LOOP_JS and FINAL_REF and US_REF and V2_LINK, 'reference page is missing a shared block'
 
