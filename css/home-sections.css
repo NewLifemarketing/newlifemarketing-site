@@ -153,3 +153,42 @@
 .csx-loop.csx-js{margin:-1.5rem calc(50% - 50vw) 0}.csx-js .csx-loop-track{display:block;position:relative;overflow:hidden;padding:0;scroll-snap-type:none;touch-action:pan-y;cursor:grab;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%)}.csx-js .csx-loop-track>.cs-feature,.csx-js .csx-loop-track>.cs-feature.is-active{position:absolute;left:50%;top:64px;width:min(900px,88vw);margin:0;opacity:1;transition:none;will-change:transform;box-shadow:0 34px 70px -14px rgba(13,13,20,.55),0 14px 28px -10px rgba(13,13,20,.35)}.csx-js .cs-feature img{-webkit-user-drag:none}.csx-js .csx-prev{left:calc(50% - min(450px,44vw) - 24px)}.csx-js .csx-next{right:calc(50% - min(450px,44vw) - 24px)}@media (max-width:620px){.csx-js .csx-loop-track>.cs-feature,.csx-js .csx-loop-track>.cs-feature.is-active{width:84vw}.csx-js .csx-loop-track{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 6%,#000 94%,transparent 100%)}}
 .csx-arrow{font-size:0;color:transparent;padding:0}.csx-arrow::before{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;border:solid var(--blue,#2196F3);border-width:0 0 2.5px 2.5px;box-sizing:border-box}.csx-prev::before{transform:translate(calc(-50% + 2.5px),-50%) rotate(45deg)}.csx-next::before{transform:translate(calc(-50% - 2.5px),-50%) rotate(-135deg)}.csx-arrow:hover::before{border-color:#fff}
 .cs-sec .csx-loop.csx-js{margin-top:.5rem}
+
+/* =======================================================================
+   2026-12-02 — homepage legibility pass (owner brief)
+
+   Loaded by index.html and nothing else (grep -rl css/home-sections.css),
+   so every rule below is scoped to the homepage by the stylesheet itself.
+
+   Three things:
+   1. Section headings and their lead lines read as one centred column. The
+      kickers that used to sit above them are gone from the markup.
+   2. The under-one-roof band was a .prose column capped at 46rem inside a
+      1200px .wrap, which pinned the text left and left a dead strip down
+      the right. It is now a 2-up grid that uses the width evenly.
+   3. The expertise tiles are a 5-column grid holding 9 tiles, so the last
+      row was 4 tiles pushed left (and at 1181-1280px, 1 tile alone). Flex
+      with the same computed basis centres the short row and keeps every
+      tile exactly the size the grid gave it.
+   ======================================================================= */
+
+.band > .wrap > h2,
+.band > .wrap > .lead,
+.band > .wrap > .duo-lead{text-align:center;margin-left:auto;margin-right:auto}
+
+/* ---- under one roof ---- */
+.uor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:2.4rem 3.5rem;margin-top:2.75rem;text-align:left}
+.uor-item h3{margin:0 0 .55rem}
+.uor-item p{margin:0;color:var(--muted,#B7B7C4)}
+@media (max-width:820px){.uor-grid{grid-template-columns:1fr;gap:2rem;margin-top:2rem}}
+
+/* ---- expertise tiles: centre the short last row, same tile size ---- */
+@media (min-width:1181px){
+  .pick-list.rich{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch}
+  .pick-list.rich > .pick-group{flex:0 0 100%}
+  .pick-list.rich > .pick{flex:0 0 calc((100% - 3 * 0.9rem) / 4)}
+}
+@media (min-width:1281px){
+  .pick-list.rich > .pick{flex:0 0 calc((100% - 4 * 0.75rem) / 5)}
+}
