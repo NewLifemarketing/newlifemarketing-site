@@ -1,0 +1,92 @@
+{
+  "slug": "ecommerce-black-friday-2026",
+  "title": "$58K In Black Friday Sales In 5 Days",
+  "description": "A Canadian e-commerce brand selling high-value products online, with buyers in several markets across Canada. The brand isn't named, at its request.",
+  "services": [
+    {
+      "name": "Meta Ads",
+      "icon": "meta"
+    },
+    {
+      "name": "Ad Design",
+      "icon": "brand"
+    },
+    {
+      "name": "Video Production",
+      "icon": "camera"
+    }
+  ],
+  "issue": [
+    "The brand wanted more sales over Black Friday, and extra profit for the company, not just more revenue.",
+    "<strong>And the margin is thin.</strong> The brand keeps 9% of every sale, so its Meta ads need 11.11x ROAS just to break even, before a Black Friday discount squeezes that margin further. A typical e-commerce Meta campaign runs at 1.88x and would lose money on every order. No target was set beforehand."
+  ],
+  "goals": [
+    {
+      "title": "More Black Friday sales",
+      "detail": "Turn the busiest shopping weekend of the year into extra orders.",
+      "icon": "cart"
+    },
+    {
+      "title": "Profit, not just revenue",
+      "detail": "Clear the 11x break-even a 9% margin sets, so every ad dollar makes money.",
+      "icon": "growth"
+    },
+    {
+      "title": "On top of a normal week",
+      "detail": "Add Black Friday sales on top of what a usual week already brings in.",
+      "icon": "target"
+    }
+  ],
+  "approach": {
+    "idea": "Buyers here shop for one specific product category, so instead of one generic Black Friday ad, each category got its own ad showing its own deal.",
+    "steps": [
+      "<strong>A five-day sale.</strong> Black Friday ads ran from 26 to 30 November.",
+      "<strong>An ad for each product category.</strong> Each one showed that category's deal, plus one storewide ad.",
+      "<strong>One video for the overall deals.</strong> Run alongside the static ads.",
+      "<strong>Canada-wide, set to find purchases.</strong> Not clicks, not views.",
+      "<strong>Made in-house.</strong> We designed the ads and made the video."
+    ],
+    "media": null,
+    "creative_html": null,
+    "creative_label": null
+  },
+  "extra_sections": [
+    {
+      "kicker": "The numbers",
+      "h2": "Black Friday Against The Week Before",
+      "html": "<div class=\"csx-table-wrap\"><table class=\"csx-table\"><thead><tr><th>All Meta ads, five days each</th><th style=\"text-align:right\">21 to 25 Nov</th><th>26 to 30 Nov</th></tr></thead><tbody><tr><td>Ad spend</td><td style=\"text-align:right;font-weight:700\">$289.25</td><td style=\"text-align:right;font-weight:700\">$910.18</td></tr><tr><td>Orders</td><td style=\"text-align:right;font-weight:700\">118</td><td style=\"text-align:right;font-weight:700\">200</td></tr><tr><td>Reported sales</td><td style=\"text-align:right;font-weight:700\">$24,449.58</td><td style=\"text-align:right;font-weight:700\">$58,217.88</td></tr><tr><td>ROAS</td><td style=\"text-align:right;font-weight:700\">84.53x</td><td style=\"text-align:right;font-weight:700\">63.96x</td></tr><tr><td>Estimated profit after ad spend</td><td style=\"text-align:right;font-weight:700\">$1,911.21</td><td style=\"text-align:right;font-weight:700\">$4,329.42</td></tr><tr><td>Break-even ROAS at a 9% margin</td><td style=\"text-align:right;font-weight:700\">11.11x</td><td style=\"text-align:right;font-weight:700\">11.11x</td></tr></tbody></table></div><p class=\"csx-notes\">Every Meta ad running in each window, as Meta Ads Manager reports them, read 3 December 2026. Estimated profit is reported sales times the brand's 9% margin, minus ad spend.</p>"
+    },
+    {
+      "kicker": "Who bought",
+      "h2": "Mostly People Who Had Never Bought",
+      "html": "<div class=\"csx-table-wrap\"><table class=\"csx-table\"><thead><tr><th>26 to 30 Nov</th><th style=\"text-align:right\">Orders</th><th>Reported sales</th></tr></thead><tbody><tr><td>New to the brand</td><td style=\"text-align:right;font-weight:700\">136</td><td style=\"text-align:right;font-weight:700\">$43,574.81</td></tr><tr><td>Existing customers</td><td style=\"text-align:right;font-weight:700\">60</td><td style=\"text-align:right;font-weight:700\">$13,241.25</td></tr><tr><td>Had engaged with the brand</td><td style=\"text-align:right;font-weight:700\">3</td><td style=\"text-align:right;font-weight:700\">$1,154.82</td></tr><tr><td>Unknown</td><td style=\"text-align:right;font-weight:700\">1</td><td style=\"text-align:right;font-weight:700\">$247.00</td></tr></tbody></table></div><p class=\"csx-notes\">Meta's audience segments for the account. \"New\" means not on the brand's customer or engaged lists in Meta, so someone who knew the brand from social media or the store, but never engaged with it on Meta, also counts as new.</p>"
+    }
+  ],
+  "results": {
+    "stats": [
+      {
+        "num": "$58.2K",
+        "what": "Reported sales",
+        "ctx": "$58,217.88 from $910.18 of Meta ads over the five-day sale. The five days before: $24,449.58.",
+        "icon": "cart"
+      },
+      {
+        "num": "63.96x",
+        "what": "Meta ROAS",
+        "ctx": "Break-even at a 9% margin is 11.11x. The median e-commerce Meta ROAS is 1.88x.",
+        "icon": "growth"
+      },
+      {
+        "num": "$4,329",
+        "what": "Estimated profit after ad spend",
+        "ctx": "$58,217.88 at a 9% margin is $5,239.60, minus $910.18 of ad spend. The five days before: $1,911.21.",
+        "icon": "target"
+      }
+    ],
+    "intro_html": "<p>200 orders in five days, at $4.55 each and about $291 an order. 136 of them, 68%, came from people who had never bought from the brand.</p>",
+    "proof_html": "<div class=\"csx-shots\"><figure class=\"camp-shot\"><img src=\"/assets/campaigns/ecommerce-black-friday-2026/meta-audience-segments.jpg\" alt=\"Meta Ads Manager, 26 to 30 November 2026, every campaign broken down by audience segment: $910.18 spent, new audience, existing customers and engaged audience rows\" width=\"1165\" height=\"670\" loading=\"lazy\"><figcaption>Meta Ads Manager, 26 to 30 November 2026, broken down by audience segment. Campaign names are blurred to protect the client.</figcaption></figure><figure class=\"camp-shot\"><img src=\"/assets/campaigns/ecommerce-black-friday-2026/meta-campaigns-before.jpg\" alt=\"Meta Ads Manager, 21 to 25 November 2026: $289.25 spent across the account\" width=\"1200\" height=\"460\" loading=\"lazy\"><figcaption>The five days before, 21 to 25 November 2026.</figcaption></figure></div>",
+    "note_html": "<p class=\"cs-asof\">Figures are frozen to 3 December 2026 and are Meta-reported, counting a purchase within 7 days of a click or 1 day of a view or engagement; they are not audited sales or profit, and profit is an estimate at the brand's 9% margin. This covers Meta ads only. Google ads, social media content, brand-awareness work and the brand's physical store were all running at the same time and are not counted, and a buyer who saw several of them can be counted more than once. Black Friday itself did part of the work: people were already shopping. No target was set beforehand. The brand isn't named, at its request.</p>"
+  },
+  "quote_html": null,
+  "notes": "Built 2026-12-03 from clients/newlife/case-studies/ecommerce-black-friday-2026.json (all twelve pass; every answer from the owner in session). ANONYMOUS: never add the client's name, logo, location, products, categories, creative or campaign names."
+}
