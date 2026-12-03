@@ -225,3 +225,11 @@
 @media (max-width:700px){.ro-grid > .ro-tile{flex:0 0 calc((100% - 2 * 0.55rem) / 3)}}
 @media (max-width:440px){.ro-grid > .ro-tile{flex:0 0 calc((100% - 0.55rem) / 2)}}
 @media (max-width:440px) and (min-width:380px){.ro-grid > .ro-tile{flex:0 0 calc((100% - 2 * 0.55rem) / 3)}}
+
+/* ---- the logo band is its own strip ------------------------------------
+   The hero is a .hero, not a .band, so the shared `.band + .band` rule never
+   drew a line above the logo band: it ran straight on from the hero and the
+   only rule on screen was the one under it, which read as the top of the
+   case studies. A line above as well brackets it.
+   ----------------------------------------------------------------------- */
+.logo-band{border-top:1px solid var(--line)}
