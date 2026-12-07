@@ -1,0 +1,44 @@
+name: Sitemap guard
+
+# Fails a PR that adds or changes an indexable page without listing it in
+# sitemap.xml and on /sitemap/.
+#
+# Why this is its own workflow rather than another line in a validator.
+#
+# sitemap-sort.mjs --check already guards alphabetical order, but it is called
+# only from validate-blog-pr.mjs and validate-landing-pr.mjs, so the sitemap was
+# checked only when a PR happened to be a blog post or a landing page. On
+# 2026-12-03 a PR that was neither published two case studies, and nothing
+# asked whether they were listed. They were not, and stayed invisible to Google
+# for four days.
+#
+# Attaching the check to the repository instead of to two page types means the
+# next page type the site grows is covered before anybody invents it. It runs
+# on every pull request, whatever the PR touches.
+#
+# It is a gate only, with no auto-fix sweep on main like tracking-guard.yml has.
+# Adding a sitemap entry needs the page's title and its place in the human
+# sitemap's nesting, and a sweep that guessed those would quietly produce a
+# sitemap nobody had read. Failing and naming the exact command is better.
+#
+# See scripts/check-sitemap.mjs for what counts as indexable and what is
+# deliberately skipped (redirect stubs and anything carrying noindex).
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sitemap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Every indexable page is in the sitemap
+        run: node scripts/check-sitemap.mjs --list
