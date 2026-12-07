@@ -1,0 +1,20 @@
+/* Testimonial video slider. Used on the homepage (#testimonials) and /trades/.
+   Markup: <div class="tslider" style="--ts-per:4;--ts-gap:1.4rem"> <div class="... ts-track">cards</div> </div>
+   Phones and tablets (<=940px): always a swipeable slider.
+   Desktop: a normal row, until there are more cards than --ts-per; then it becomes a slider too (js/tslider.js adds .ts-on). */
+.tslider{position:relative;--ts-per:3;--ts-gap:1.4rem}
+div.tslider.ts-on>.ts-track{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--ts-per) - 1) * var(--ts-gap)) / var(--ts-per));gap:var(--ts-gap);max-width:none;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 44px;margin-bottom:-40px;scroll-padding-inline:2px}
+div.tslider.ts-on>.ts-track::-webkit-scrollbar{display:none}
+div.tslider.ts-on>.ts-track>*{scroll-snap-align:start;min-width:0}
+@media(max-width:940px){div.tslider.ts-on>.ts-track{grid-auto-columns:40%;gap:1rem}}
+@media(max-width:600px){div.tslider.ts-on>.ts-track{grid-auto-columns:72%}}
+.ts-ctrl{display:none;align-items:center;justify-content:center;gap:1rem;margin-top:1.4rem}
+.tslider.ts-scroll .ts-ctrl{display:flex}
+.ts-arrow{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(33,150,243,.45);background:#fff;color:#1565C0;display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,opacity .2s;flex:none}
+.ts-arrow svg{width:20px;height:20px}
+.ts-arrow:hover:not(:disabled){background:#2196F3;color:#fff;border-color:#2196F3}
+.ts-arrow:disabled{opacity:.35;cursor:default}
+.ts-dots{display:flex;gap:.5rem;align-items:center}
+.ts-dots button{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:rgba(33,150,243,.3);cursor:pointer;transition:width .25s,background .25s}
+.ts-dots button[aria-current="true"]{width:24px;background:#2196F3}
+@media(prefers-reduced-motion:reduce){.ts-dots button{transition:none}}
