@@ -14,7 +14,7 @@
  * Four things have to happen together, which is why this is a script and not a
  * checklist. Doing three of them leaves a page that still competes.
  *
- *   1. the page becomes a redirect stub   meta refresh + canonical + noindex
+ *   1. the page becomes a redirect stub   meta refresh + canonical, NO noindex
  *   2. _redirects gains a 301             with and without the trailing slash
  *   3. sitemap.xml drops the URL          a redirect does not belong in a sitemap
  *   4. /sitemap/ and blog/index.html      drop the link, so nothing points at it
@@ -51,8 +51,20 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const write = (rel, s) => { if (!DRY) fs.writeFileSync(path.join(ROOT, rel), s); };
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
+// No noindex, deliberately. A stub tells Google three things about one address:
+// "go here" (the refresh and location.replace), "the real one is here" (the
+// canonical), and -- until 2026-12-03 -- "forget this" (noindex). The third
+// cancels the other two: a page Google drops from the index cannot pass its
+// history to the page its canonical names, so the move never completes. The old
+// URL keeps the authority and is not allowed to show it; the new URL starts
+// from nothing.
+//
+// Commit 0b58cebc5 stripped the noindex from all 132 live stubs for exactly
+// that reason, after Search Console showed 14,714 impressions a month landing
+// on URLs we had told Google to drop. It did not fix THIS line, so the next
+// retirement would have put the bug straight back.
 const stub = (to) => '<!DOCTYPE html><html lang="en-CA"><head><meta charset="utf-8">'
-  + '<title>Page moved</title><meta name="robots" content="noindex">'
+  + '<title>Page moved</title>'
   + `<link rel="canonical" href="${ORIGIN}${to}">`
   + `<meta http-equiv="refresh" content="0; url=${to}">`
   + `<script>location.replace("${to}")</script></head>`
