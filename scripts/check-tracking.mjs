@@ -54,7 +54,15 @@ for (const f of ["index.html", "contact/index.html", "book/index.html", "book/ca
 
 // 5. GTM snippet: exactly one, and the right container. A second container or a
 //    different ID would double-fire or send conversions somewhere else.
-const html = execFileSync("git", ["ls-files", "*.html"], { cwd: ROOT, encoding: "utf8" })
+//    core.quotePath=false matters: with git's default, a path containing any
+//    non-ASCII character comes back quoted with octal escapes, so readFileSync
+//    cannot open it, read() returns null, and the `if (!s) continue` below
+//    skips the page without a word. The two café posts
+//    (/blog/how-cafés-get-more-customers/ and -in-kingston/) were going
+//    unchecked on the runner for exactly that reason: this guard would not have
+//    noticed a wrong or duplicated GTM container on either of them. Found while
+//    fixing the same bug in check-sitemap.mjs, where it was louder.
+const html = execFileSync("git", ["-c", "core.quotePath=false", "ls-files", "*.html"], { cwd: ROOT, encoding: "utf8" })
   .split("\n").filter((f) => f && !f.startsWith("partials/") && !f.startsWith("portal/"));
 const missing = [];
 for (const f of html) {
