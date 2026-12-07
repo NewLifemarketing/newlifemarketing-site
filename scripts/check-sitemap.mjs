@@ -56,12 +56,22 @@ const SKIP = new Map([
 const read = (rel) => readFileSync(join(ROOT, rel), "utf8");
 
 // foo/bar/index.html -> /foo/bar/ , index.html -> /
-const urlOf = (file) => "/" + file.replace(/(^|\/)index\.html$/, "$1").replace(/^\/+/, "");
+// Normalised to NFC because this is compared against the sitemap by string
+// equality, and the same "é" can be one code point or two depending on which
+// machine created the directory.
+const urlOf = (file) => ("/" + file.replace(/(^|\/)index\.html$/, "$1").replace(/^\/+/, "")).normalize("NFC");
 
 const fails = [], skipped = [];
 
 // ---------------------------------------------------------------- the pages
-const files = execFileSync("git", ["ls-files", "*.html"], { cwd: ROOT, encoding: "utf8" })
+// core.quotePath=false matters: with git's default, a path containing any
+// non-ASCII character comes back wrapped in quotes with octal escapes
+// ("blog/how-caf\303\251s-get-more-customers/index.html"), which then matches
+// nothing. This check's first CI run failed for exactly that reason while
+// passing locally, and reported two live pages as missing. The two café posts
+// are the only ones affected today, which is precisely why it would have gone
+// unnoticed: it looks like a correct failure until you open the page.
+const files = execFileSync("git", ["-c", "core.quotePath=false", "ls-files", "*.html"], { cwd: ROOT, encoding: "utf8" })
   .split("\n")
   .filter((f) => f.endsWith("index.html") && !f.startsWith("partials/"));
 
