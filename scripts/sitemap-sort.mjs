@@ -6,6 +6,12 @@
  *   node scripts/sitemap-sort.mjs --check    exit 1 if out of order (CI gate)
  *   node scripts/sitemap-sort.mjs --write    sort in place
  *   node scripts/sitemap-sort.mjs --add URL  insert one URL in the right place
+ *   node scripts/sitemap-sort.mjs --touch URL   set one page's <lastmod> to today
+ *   node scripts/sitemap-sort.mjs --backfill    fill missing <lastmod> from git
+ *                                               (--min-lines N, default 25)
+ *
+ * --add and --touch accept --on YYYY-MM-DD, for a page that went live before
+ * anyone got round to listing it.
  *
  * Owner instruction, 2026-09-30: when a new page is added it must be added to
  * the sitemap IN ALPHABETICAL ORDER.
@@ -24,9 +30,35 @@
  *
  * Each <url> block is moved verbatim, never rebuilt: several entries carry
  * lastmod/changefreq/priority and rewriting them would silently drop those.
+ *
+ * ---------------------------------------------------------------- <lastmod>
+ *
+ * Added 2026-12-10. Google crawls this site on a budget, 532 URLs and nothing
+ * to tell it which have moved on, so a post rewritten last week can sit
+ * unrecrawled while pages untouched for a year get re-fetched. <lastmod> is
+ * the hint that fixes that. It says nothing about ranking.
+ *
+ * THE ONE RULE: a date in here corresponds to a real change to that page.
+ *
+ * Google honours lastmod only while it matches what it actually finds, and the
+ * usual way to lose that is to stamp every URL with today's date on every
+ * deploy, because that is the easy thing to script. Do it and the field is
+ * discounted across the whole site, which is worse than the nothing we had
+ * before. Hence four commands and a prohibition:
+ *
+ *   --add        dates the new entry, because that page is new today
+ *   --touch      dates one page, run when that page is genuinely edited
+ *   --backfill   reads each page's real last-commit date out of git
+ *   --write      sorts, and never adds or alters a lastmod
+ *
+ * The last one is load-bearing. Sorting rewrites 500 blocks at a time and runs
+ * after almost every change, so stamping there would reproduce exactly the
+ * everything-changed-today pattern that gets the field ignored. The sort moves
+ * blocks verbatim, and that is what keeps this honest.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -120,9 +152,36 @@ const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
 const valOf = (f) => { const i = argv.indexOf(f); return i > -1 ? argv[i + 1] : null; };
 
-const mode = has('--write') ? 'write' : has('--check') ? 'check' : has('--add') ? 'add' : 'report';
+const mode = has('--write') ? 'write'
+  : has('--check') ? 'check'
+  : has('--add') ? 'add'
+  : has('--touch') ? 'touch'
+  : has('--backfill') ? 'backfill'
+  : 'report';
 const addUrl = valOf('--add');
 const addTitle = valOf('--title');
+const touchUrl = valOf('--touch');
+
+// --on dates an entry something other than today, for a page that went live
+// before anyone listed it. Validated rather than trusted: a malformed date is
+// worse than no date, because Google drops the whole entry's hint and nothing
+// here would ever say so.
+const onDate = valOf('--on');
+if (onDate && !/^\d{4}-\d{2}-\d{2}$/.test(onDate)) {
+  console.error(`--on must be YYYY-MM-DD, got: ${onDate}`);
+  process.exit(2);
+}
+// UTC, so the same change produces the same date on a laptop and in Actions.
+const today = () => new Date().toISOString().slice(0, 10);
+const stampDate = onDate || today();
+
+// How big a diff counts as that page really changing, for --backfill. See
+// lastRealEdit below for why this is not simply "git touched the file".
+const minLines = Number(valOf('--min-lines') ?? 25);
+if (!Number.isFinite(minLines) || minLines < 1) {
+  console.error(`--min-lines must be a positive number, got: ${valOf('--min-lines')}`);
+  process.exit(2);
+}
 
 if (!fs.existsSync(FILE)) {
   console.error(`No sitemap.xml at ${FILE}`);
@@ -153,6 +212,79 @@ const locOf = (b) => {
   return m ? m[1].trim() : '';
 };
 
+const lastmodOf = (b) => {
+  const m = b.match(/<lastmod>([\s\S]*?)<\/lastmod>/i);
+  return m ? m[1].trim() : null;
+};
+
+/**
+ * Set (or replace) one block's <lastmod>, leaving everything else in the block
+ * exactly as it was -- changefreq and priority included, which is why this
+ * edits in place instead of rebuilding the block from its loc.
+ */
+const setLastmod = (block, date) => {
+  if (/<lastmod>/i.test(block)) {
+    return block.replace(/<lastmod>[\s\S]*?<\/lastmod>/i, `<lastmod>${date}</lastmod>`);
+  }
+  // Sitemaps 0.9 requires loc first and lastmod straight after it.
+  return block.replace(/(<\/loc>)/i, `$1<lastmod>${date}</lastmod>`);
+};
+
+/** https://site/foo/ -> foo/index.html ; https://site/ -> index.html */
+const fileForUrl = (url) => {
+  const rel = url.replace(/^https?:\/\/[^/]+/, '').replace(/^\/+|\/+$/g, '');
+  return rel === '' ? 'index.html' : path.join(rel, 'index.html');
+};
+
+/**
+ * When each page was last REALLY edited: { 'foo/index.html': '2026-10-23' }.
+ *
+ * Not simply "when git last touched the file", which was the first attempt and
+ * was wrong in a way worth recording. Two sitewide commits -- a reviews widget
+ * on 2026-12-07 (307 files) and a cleanup on 2026-12-03 -- are the most recent
+ * commit for almost every page in the repo, so that rule dated 526 of 532
+ * pages inside one week and produced five distinct dates across the whole
+ * site. Every one of those dates was true at the file level and the result was
+ * still useless: a sitemap claiming the entire site changed last Monday gives
+ * Google nothing to prioritise, and invites it to stop believing the field.
+ *
+ * So a page's date is the last commit that changed THAT PAGE by at least
+ * --min-lines lines (default 25). A one-line sweep through 300 files does not
+ * count as that page changing; a rewrite does. On this repo that gives 70
+ * distinct dates spanning five months, which is a signal rather than a shrug.
+ *
+ * The threshold errs deliberately towards saying nothing. A small but real
+ * edit (a changed price, a new headline) falls under it and leaves the page
+ * dated earlier than the truth, which costs a little crawl priority. The
+ * opposite error, claiming a change that did not happen, is the one that gets
+ * lastmod discounted site-wide. Under-claiming is recoverable; over-claiming is
+ * not. --touch exists for the small edit that does matter: running it is a
+ * person saying so.
+ *
+ * One `git log --numstat` pass, because the first version shelled out once per
+ * URL and took 35 seconds to be wrong.
+ */
+const lastRealEdit = (minLines) => {
+  const out = execFileSync('git',
+    ['-c', 'core.quotePath=false', 'log', '--format=C %cs', '--numstat'],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+
+  // git log is newest first, so the first date seen for a file is the latest.
+  const seen = new Map();
+  let date = null;
+  for (const line of out.split('\n')) {
+    if (line.startsWith('C ')) { date = line.slice(2).trim(); continue; }
+    if (!line || !date) continue;
+    const parts = line.split('\t');
+    if (parts.length !== 3) continue;
+    const [added, deleted, file] = parts;
+    if (added === '-' || deleted === '-') continue;          // binary
+    if (Number(added) + Number(deleted) < minLines) continue;
+    if (!seen.has(file)) seen.set(file, date);
+  }
+  return seen;
+};
+
 let working = blocks.slice();
 
 // --add: refuse a duplicate rather than creating a second entry for one page.
@@ -167,7 +299,72 @@ if (mode === 'add') {
     console.log(`Already in sitemap.xml: ${url}`);
   } else {
     const indent = (blocks[0].match(/^[ \t]*/) || [''])[0];
-    working.push(`${indent}<url><loc>${url}</loc></url>${nl}`);
+    // The page is new today, so this date is true by construction. It is the
+    // only stamp that needs no evidence beyond the fact that we are adding it.
+    working.push(`${indent}<url><loc>${url}</loc><lastmod>${stampDate}</lastmod></url>${nl}`);
+  }
+}
+
+// --touch: one page was edited, so say so. Separate from --add because an edit
+// and a publication are different events and only one of them creates a <url>.
+if (mode === 'touch') {
+  if (!touchUrl) { console.error('--touch needs a URL'); process.exit(2); }
+  const url = touchUrl.trim();
+  const at = working.findIndex((b) => locOf(b) === url);
+  if (at === -1) {
+    console.error(`Not in sitemap.xml: ${url}`);
+    console.error('A page that is not listed needs --add, not --touch.');
+    process.exit(1);
+  }
+  const was = lastmodOf(working[at]);
+  working[at] = setLastmod(working[at], stampDate);
+  console.log(was ? `${url}: lastmod ${was} -> ${stampDate}` : `${url}: lastmod set to ${stampDate}`);
+}
+
+// --backfill: the 532 entries that predate this feature. Their honest date is
+// whenever git last touched that page, which is a fact rather than a guess, so
+// this is the one bulk operation allowed to write dates. It fills only blanks:
+// an existing lastmod is somebody's deliberate statement and is left alone.
+if (mode === 'backfill') {
+  const edits = lastRealEdit(minLines);
+  let filled = 0;
+  const undated = [];
+  for (let i = 0; i < working.length; i++) {
+    if (lastmodOf(working[i])) continue;   // somebody's deliberate date; leave it
+    const url = locOf(working[i]);
+    // Git reports forward slashes on every platform; path.join would give
+    // backslashes here on Windows and match nothing.
+    const file = fileForUrl(url).split(path.sep).join('/');
+    const date = edits.get(file);
+    if (!date) { undated.push(url); continue; }
+    working[i] = setLastmod(working[i], date);
+    filled++;
+  }
+
+  // A date nobody can distinguish from its neighbours is not worth sending, so
+  // say how well this actually separated the pages instead of only how many it
+  // wrote. If 'distinct' is small, the threshold is too low for this history.
+  const dates = working.map(lastmodOf).filter(Boolean).sort();
+  const distinct = new Set(dates).size;
+  const busiest = dates.reduce((best, d, _i, all) => {
+    const c = all.filter((x) => x === d).length;
+    return c > best[1] ? [d, c] : best;
+  }, ['', 0]);
+
+  console.log(`Filled ${filled} lastmod at >=${minLines} changed lines.`);
+  if (dates.length) {
+    console.log(`${distinct} distinct date(s), ${dates[0]} to ${dates[dates.length - 1]}; `
+      + `busiest ${busiest[0]} with ${busiest[1]}.`);
+    if (distinct < 10) {
+      console.log('\nThat is barely a signal. Nearly every page shares a date, which tells');
+      console.log('Google nothing about what to recrawl. Raise --min-lines and run it again.');
+    }
+  }
+  if (undated.length) {
+    console.log(`\n${undated.length} page(s) left undated, having no edit that size:`);
+    for (const u of undated.slice(0, 10)) console.log(`  ${u}`);
+    if (undated.length > 10) console.log(`  ... and ${undated.length - 10} more`);
+    console.log('That is fine. No date is better than one that is not true.');
   }
 }
 
@@ -187,7 +384,8 @@ if (dupes.length) {
 }
 
 if (mode === 'report' || mode === 'check') {
-  console.log(`${locs.length} url(s) in sitemap.xml`);
+  const dated = working.filter((b) => lastmodOf(b)).length;
+  console.log(`${locs.length} url(s) in sitemap.xml, ${dated} with <lastmod>`);
   if (outOfOrder.length) {
     console.log(`${outOfOrder.length} out of alphabetical order. First few:`);
     for (let i = 0, shown = 0; i < locs.length && shown < 5; i++) {
@@ -206,10 +404,12 @@ if (mode === 'check') {
   process.exit(0);
 }
 
-if (mode === 'write' || mode === 'add') {
+if (mode === 'write' || mode === 'add' || mode === 'touch' || mode === 'backfill') {
   const out = head + sorted.join('') + tail;
   fs.writeFileSync(FILE, out);
   if (mode === 'add') console.log(`Added and sorted: ${addUrl}`);
+  else if (mode === 'touch') console.log('Sitemap written.');
+  else if (mode === 'backfill') console.log(`Sitemap written, ${sorted.length} url(s).`);
   else console.log(`Sorted ${sorted.length} url(s).`);
 
   // ---- the HUMAN sitemap page, /sitemap/ ---------------------------------
