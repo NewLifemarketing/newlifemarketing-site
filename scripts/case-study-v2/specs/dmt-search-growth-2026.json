@@ -1,0 +1,98 @@
+{
+  "slug": "dmt-search-growth-2026",
+  "title": "#1 On Google For 9 ICF Searches In 2 Months",
+  "description": "DMT Building Group builds ICF homes, additions, foundations and commercial walls across Barrie, Simcoe County and Muskoka, with its own crews pouring the concrete.",
+  "services": [
+    {
+      "name": "SEO Content",
+      "icon": "seo"
+    },
+    {
+      "name": "Local Town Pages",
+      "icon": "map"
+    },
+    {
+      "name": "Website Build",
+      "icon": "web"
+    }
+  ],
+  "issue": [
+    "DMT wanted to be found without relying on referrals or paid ads: a lasting way to bring in consistent clients, one that keeps working even if the work pauses, because rankings fall slowly instead of switching off like an ad.",
+    "<strong>And the searches are small.</strong> ICF building is a specialist trade, and searches in the region often run around 70 a month, so there is no single big keyword to win. The money searches are a fight, and most ICF content online is manufacturer marketing or forum guesswork. Before this work, Google showed the site for little beyond the company's own name."
+  ],
+  "goals": [
+    {
+      "title": "Found without referrals",
+      "detail": "Bring in clients from Google, not just word of mouth and ads.",
+      "icon": "inbound"
+    },
+    {
+      "title": "Win the ICF searches around Barrie",
+      "detail": "Show up first when someone nearby looks for an ICF builder.",
+      "icon": "search"
+    },
+    {
+      "title": "Marketing that lasts",
+      "detail": "Something that keeps bringing in work even if it pauses, because rankings fall slowly.",
+      "icon": "growth"
+    }
+  ],
+  "approach": {
+    "idea": "Most ICF content online is manufacturer marketing or forum guesswork. A builder explaining what actually happens on site can outrank both.",
+    "steps": [
+      "<strong>A new site first.</strong> We built DMT's website and launched it on 11 August 2026.",
+      "<strong>Small searches DMT can win.</strong> Every page and post targets a search a research tool confirmed people make. A 70-a-month search they can rank for beats a 700-a-month one they can't.",
+      "<strong>Town pages, in one go.</strong> On 9 October, service pages for the towns DMT builds in, from Barrie through Simcoe County and Muskoka.",
+      "<strong>Technical posts, almost every day.</strong> 52 since 8 October, answering what people ask before they hire: drywall on ICF, finishing ICF basements, wall thickness, the real disadvantages.",
+      "<strong>A check before anything is written.</strong> Every keyword goes through research, then a check that stops two pages chasing the same search.",
+      "<strong>Tuned for the searches that pay.</strong> In November and December, every service page and the homepage were tuned to the ICF contractor searches around Barrie."
+    ],
+    "media": {
+      "type": "photo",
+      "src": "/assets/clients/dmt-building-group/crew-dmt-shirts-onsite.jpg",
+      "alt": "A DMT Building Group crew member on an ICF job site",
+      "pos": "center"
+    },
+    "creative_html": null,
+    "creative_label": null
+  },
+  "extra_sections": [
+    {
+      "kicker": "Checked by hand",
+      "h2": "Number One On Google",
+      "html": "<figure class=\"camp-shot\" style=\"max-width:1100px;margin:0 auto\"><picture style=\"display:contents\"><source media=\"(max-width:700px)\" srcset=\"/assets/campaigns/dmt-search-growth-2026/google-number-one-stack.jpg\" width=\"600\" height=\"1436\"><img src=\"/assets/campaigns/dmt-search-growth-2026/google-number-one-grid.jpg\" alt=\"Nine Google searches with DMT Building Group as the first result: icf contractors barrie, icf builders barrie, icf construction barrie, commercial and industrial icf, multi-storey icf construction, insulated concrete forms gravenhurst, insulated concrete forms disadvantages, finishing icf basement walls, can you put drywall directly on icf\" width=\"1780\" height=\"544\" loading=\"lazy\"></picture></figure><p class=\"csx-notes\">Each search typed into Google on 11 December 2026 and checked twice. DMT came first in the regular results both times, below any ads or map listings. Searched from the Barrie area, so someone elsewhere may see a different order, and rankings move day to day.</p>"
+    },
+    {
+      "kicker": "The numbers",
+      "h2": "Before And After",
+      "html": "<div class=\"csx-table-wrap\"><table class=\"csx-table\"><thead><tr><th>Google Search, 63 days each</th><th style=\"text-align:right\">6 Aug to 7 Oct</th><th>8 Oct to 9 Dec</th></tr></thead><tbody><tr><td>Clicks</td><td style=\"text-align:right;font-weight:700\">89</td><td style=\"text-align:right;font-weight:700\">406</td></tr><tr><td>Impressions</td><td style=\"text-align:right;font-weight:700\">3.84K</td><td style=\"text-align:right;font-weight:700\">36.3K</td></tr><tr><td>Average position</td><td style=\"text-align:right;font-weight:700\">14.5</td><td style=\"text-align:right;font-weight:700\">14.7</td></tr><tr><td>Clicks from posts published since 8 Oct</td><td style=\"text-align:right;font-weight:700\">n/a</td><td style=\"text-align:right;font-weight:700\">210</td></tr><tr><td>Clicks from the town pages</td><td style=\"text-align:right;font-weight:700\">0</td><td style=\"text-align:right;font-weight:700\">16</td></tr></tbody></table></div><p class=\"csx-notes\">Google Search Console for dmtbuilding.ca, read 11 December 2026. Both windows are the same new site, which launched on 11 August. Page-level clicks add up to slightly more than the site total, because Search Console counts them per page.</p>"
+    }
+  ],
+  "results": {
+    "stats": [
+      {
+        "num": "4.5x",
+        "what": "Clicks from Google",
+        "ctx": "406 in the 63 days from 8 October, against 89 in the 63 days before.",
+        "icon": "growth"
+      },
+      {
+        "num": "9.4x",
+        "what": "Impressions in Google",
+        "ctx": "36.3K against 3.84K, with average position steady at 14.5 before and 14.7 after.",
+        "icon": "search"
+      },
+      {
+        "num": "9",
+        "what": "Searches at #1 on Google",
+        "ctx": "Including icf contractors barrie, icf builders barrie and icf construction barrie.",
+        "icon": "target"
+      }
+    ],
+    "intro_html": "<p>About half the clicks and over 60% of the impressions came from the technical posts published since 8 October. The most-clicked: the real disadvantages of ICF, finishing ICF basement walls, and ICF block dimensions.</p>",
+    "proof_html": "<div class=\"csx-shots\"><figure class=\"camp-shot\"><img src=\"/assets/campaigns/dmt-search-growth-2026/search-console-before-after.jpg\" alt=\"Google Search Console for dmtbuilding.ca: 406 clicks and 36.3K impressions from 8 October to 9 December 2026, against 89 and 3.84K in the 63 days before\" width=\"952\" height=\"360\" loading=\"lazy\"><figcaption>Google Search Console, 8 October to 9 December 2026 against the 63 days before.</figcaption></figure></div>",
+    "note_html": "<p class=\"cs-asof\">Figures are frozen to 9 December 2026 (Search Console) and 11 December 2026 (the searches). This covers SEO only: NewLife also ran DMT's Meta ads, Google Ads, social media content and CRM over the same months, and those are not counted here, though they can raise searches for the company's name, which grew from 18 to 47 clicks. The two windows also fall in different seasons, late summer against autumn. Search Console stops at the click, so leads and jobs from search are not measured here.</p>"
+  },
+  "quote_html": null,
+  "notes": "Built 2026-12-11 from clients/newlife/case-studies/dmt-search-growth-2026.json. Author Rudy Mcnabb (SEO case)."
+}
