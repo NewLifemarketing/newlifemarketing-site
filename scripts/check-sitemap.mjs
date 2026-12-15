@@ -76,6 +76,14 @@ const files = execFileSync("git", ["-c", "core.quotePath=false", "ls-files", "*.
   .filter((f) => f.endsWith("index.html") && !f.startsWith("partials/"));
 
 const indexable = [];
+// Link text on /sitemap/ is compared against these, so the two cannot drift.
+const titleOf = new Map();
+const text = (t) => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "\u2019")
+  .replace(/&quot;/g, '"').replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+// The convention, 185 entries to 0: the page title with its "| NewLife ..."
+// tail dropped. Both forms are accepted so a full title is never a failure.
+const noSuffix = (t) => t.replace(/\s*[|\u2013\u2014]\s*NewLife\b[\s\S]*$/i, "").trim();
+const norm = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 for (const f of files) {
   const s = read(f);
   const url = urlOf(f);
@@ -87,6 +95,8 @@ for (const f of files) {
   // written by hand, which is exactly the kind of near-miss a gate is for.
   if (/<meta[^>]+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(s)) { skipped.push([url, "noindex"]); continue; }
   if (SKIP.has(url)) { skipped.push([url, SKIP.get(url)]); continue; }
+  const tm = s.match(/<title>([\s\S]*?)<\/title>/i);
+  titleOf.set(url, tm ? text(tm[1]) : null);
   indexable.push(url);
 }
 
@@ -98,7 +108,25 @@ const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
 const xmlUrls = new Set(locs.map((u) => u.replace(/^https?:\/\/[^/]+/, "")));
 
 const htmlSitemap = existsSync(join(ROOT, "sitemap", "index.html")) ? read("sitemap/index.html") : "";
-const humanUrls = new Set([...htmlSitemap.matchAll(/<a\s[^>]*href=["'](\/[^"'#?]*)["']/g)].map((m) => m[1]));
+// Only the sitemap's OWN list counts. Collecting every <a> in the file let the
+// header mega-nav stand in for a missing entry: /editor/ and
+// /clients/southern-tree-service/ were absent from the list for weeks and this
+// check passed, because both are in the nav.
+const listBlock = (() => {
+  const i = htmlSitemap.indexOf('<ul class="sitemap-list">');
+  if (i === -1) return "";
+  let d = 0;
+  for (const m of htmlSitemap.slice(i).matchAll(/<(\/?)ul\b[^>]*>/g)) {
+    d += m[1] ? -1 : 1;
+    if (d === 0) return htmlSitemap.slice(i, i + m.index + m[0].length);
+  }
+  return "";
+})();
+const humanText = new Map();
+for (const m of listBlock.matchAll(/<a href="(\/[^"#?]*)"[^>]*>([\s\S]*?)<\/a>/g)) {
+  if (!humanText.has(m[1])) humanText.set(m[1], text(m[2]));
+}
+const humanUrls = new Set(humanText.keys());
 
 // 1. Indexable page not in sitemap.xml. The failure this check was built for.
 for (const url of indexable) {
@@ -111,6 +139,18 @@ if (htmlSitemap) {
   for (const url of indexable) {
     if (xmlUrls.has(url) && !humanUrls.has(url)) fails.push(`${url} is in sitemap.xml but not listed on /sitemap/. Both are written together by sitemap-sort.mjs --add.`);
   }
+}
+
+// 2b. Listed under the wrong name. A sitemap is also internal linking, so the
+//     anchor text is a ranking signal; seven service pages still said "Ontario"
+//     in the list while their titles and their locked primary keywords said
+//     "Barrie". Nothing compared the two, so it drifted silently.
+for (const url of indexable) {
+  const link = humanText.get(url);
+  const title = titleOf.get(url);
+  if (!link || !title) continue;
+  if (norm(link) === norm(title) || norm(link) === norm(noSuffix(title))) continue;
+  fails.push(`/sitemap/ lists ${url} as "${link}", but the page's title is "${title}". Use the title, without its "| NewLife ..." tail.`);
 }
 
 // 3. A sitemap entry whose page does not exist, or exists but must not be
