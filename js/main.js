@@ -319,6 +319,22 @@
   }
   /* PostHog's id for this browser, so a form fill can be tied back to the visits before it. Empty
      when analytics is off or has not loaded. */
+  /* ---------- Attribution ----------
+     Merges what sent this visitor (channel, first-touch landing page, AI tool
+     if any) into a lead payload, so GoHighLevel holds it on the contact.
+     /js/seo-attribution.js provides window.nlAttribution(); if that file is
+     missing or storage is blocked it returns nothing and the lead still
+     sends. Attribution may never cost a lead. See TRACKING.md. */
+  function nlAttr(p) {
+    try {
+      if (typeof window.nlAttribution === "function") {
+        var a = window.nlAttribution();
+        for (var k in a) { if (Object.prototype.hasOwnProperty.call(a, k)) p[k] = a[k]; }
+      }
+    } catch (e) {}
+    return p;
+  }
+
   function nlVisitorId() {
     try {
       return (window.posthog && typeof window.posthog.get_distinct_id === "function" && window.posthog.get_distinct_id()) || "";
@@ -404,7 +420,7 @@
       fetch(BOOK_WEBHOOK, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(nlAttr(payload))
       }).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         /* Analytics only. Wrapped so a listener throwing can never reach the
@@ -487,7 +503,7 @@
       fetch(CONTACT_WEBHOOK, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(nlAttr(payload))
       }).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         try {

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-CA">
 <head>
+<!-- SEO attribution --><script src="/js/seo-attribution.js"></script><!-- End SEO attribution -->
 <!-- Google Tag Manager --><script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-K4PD7QK5');</script><!-- End Google Tag Manager -->
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-N3TBK96H9F"></script>
@@ -260,13 +261,14 @@ if(f){
     if(!f.checkValidity()){f.reportValidity();return;}
     var g=function(n){var x=f.querySelector('[name='+n+']');return x?x.value.trim():'';};
     var full=g('name'),sp=full.indexOf(' ');
+    function nlAttr(p){try{if(typeof window.nlAttribution==="function"){var a=window.nlAttribution();for(var k in a){if(Object.prototype.hasOwnProperty.call(a,k))p[k]=a[k]}}}catch(e){}return p}
     var payload={first_name:sp===-1?full:full.slice(0,sp),last_name:sp===-1?'':full.slice(sp+1),full_name:full,
       email:g('email'),phone:g('phone'),business_name:g('business'),trade:g('trade'),city:g('city'),
       website_url:(function(u){return u&&!/^https?:\/\//i.test(u)?'https://'+u:u;})(g('website')),years_in_business:g('years'),services:g('services'),
       agreement:document.querySelector('.fw-terms').textContent.trim(),
       page_url:location.href,form_name:'Free Website Form',source:'newlife_free_website_form'};
     btn.disabled=true;
-    fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(nlAttr(payload))})
     .then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
       /* Analytics can never break lead capture. */
