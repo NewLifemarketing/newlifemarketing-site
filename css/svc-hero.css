@@ -71,7 +71,7 @@
   .sh-call{right:0;top:322px}
 }
 @media (max-width:560px){
-  .sh-btn{width:100%}
+  .sh-btn{width:100%;padding-inline:1rem;font-size:clamp(.92rem,4.5vw,1.08rem);white-space:nowrap}
   .sh-strip ul{grid-template-columns:1fr;gap:1.15rem;padding-block:1.6rem}
 }
 @media (prefers-reduced-motion:reduce){
