@@ -18,7 +18,7 @@
 .sh-rating{margin:1.6rem 0 0}
 
 /* Phone: runs off the bottom edge of the hero */
-.sh-visual{position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:500px}
+.sh-visual{position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:450px;margin-top:44px}
 .sh-phone{position:absolute;left:50%;top:0;width:310px;height:640px;transform:translateX(-50%);background:#F1F2F5;border:10px solid #0D0D14;border-radius:46px;box-shadow:0 30px 70px rgba(13,13,20,.24);padding:52px 16px 0}
 .sh-phone::before{content:"";position:absolute;left:50%;top:13px;width:88px;height:23px;transform:translateX(-50%);border-radius:20px;background:#0D0D14}
 .sh-search{display:flex;align-items:center;gap:.55rem;height:46px;padding:0 1rem;border-radius:24px;background:#fff;box-shadow:0 2px 10px rgba(13,13,20,.13);color:#202027;font-size:.93rem;white-space:nowrap}
@@ -45,11 +45,35 @@
 .sh-call svg{width:17px;height:17px;color:#fff}
 @keyframes sh-blink{50%{opacity:0}}
 
+/* Full-size desktop: proportions (type size, spacing, phone scale). Between 861px
+   and 1240px the smaller base sizes above apply. */
+@media (min-width:1241px){
+  .sh>.wrap{max-width:1288px;grid-template-columns:minmax(0,1fr) 474px;gap:2.5rem}
+  .sh-copy{max-width:43rem;padding-block:2.5rem}
+  .sh .hero-title{font-size:4.5rem;margin-bottom:1.05rem}
+  .sh .lead{max-width:43rem;font-size:1.4rem;line-height:1.42;margin-bottom:1.8rem}
+  .sh-visual{width:474px;height:490px;margin-top:76px}
+  .sh-phone{width:404px;height:800px;border-radius:58px;padding:60px 22px 0}
+  .sh-phone::before{top:15px;width:104px;height:26px}
+  .sh-search{height:54px;border-radius:27px;padding:0 1.25rem;font-size:1.1rem}
+  .sh-search svg{width:21px;height:21px}
+  .sh-caret{height:21px}
+  .sh-rows{margin-top:290px}
+  .sh-ad{top:152px;padding:1.6rem 1.9rem 1.65rem;border-radius:30px}
+  .sh-ad-top{font-size:.95rem;margin-bottom:.5rem}
+  .sh-ad-name{font-size:1.95rem;margin-bottom:.5rem}
+  .sh-ad-text{font-size:1.04rem;margin-bottom:1.1rem}
+  .sh-ad-acts span{padding:.6rem 1.15rem;font-size:.95rem}
+  .sh-call{top:404px;right:-8px;font-size:.88rem;padding:.8rem 1.25rem .8rem .9rem}
+  .sh-call b{font-size:1.05rem}
+}
+
 @media (max-width:860px){
   .sh>.wrap{grid-template-columns:minmax(0,1fr);gap:0}
-  .sh-copy{max-width:none;padding-block:2.4rem 2.2rem;text-align:center}
-  .sh .lead{margin-inline:auto;font-size:1.06rem}
-  .sh-visual{height:400px;width:min(100%,350px)}
+  .sh-copy{max-width:none;padding-block:1.6rem 2.4rem;text-align:center}
+  .sh .hero-title{margin-bottom:.8rem}
+  .sh .lead{margin:0 auto 1.6rem;font-size:1.125rem;line-height:1.4}
+  .sh-visual{height:400px;width:min(100%,350px);margin-top:0}
   .sh-phone{width:270px}
   .sh-ad{top:118px;padding:1.05rem 1.15rem}
   .sh-call{right:0;top:322px}
