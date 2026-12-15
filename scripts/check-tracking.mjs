@@ -78,6 +78,38 @@ if (missing.length) {
   missing.slice(0, 10).forEach((f) => warns.push(`  - ${f}`));
 }
 
+// 6. SEO attribution. Every lead payload must carry where the visitor came from.
+//    This is the same disease as the GTM container: nothing visibly breaks when
+//    it goes missing. Leads keep arriving, the forms keep working, and the only
+//    symptom is that every lead from then on reads as "direct" in the reports --
+//    months later, with no way to backfill, because a visit nobody recorded is
+//    gone. See optimization/conversions/CLAUDE.md in the seo-system repo.
+const ATTR_SRC = "js/seo-attribution.js";
+need(ATTR_SRC, (s) => s.includes("nlAttribution"),
+  "is missing or no longer defines window.nlAttribution(). It is GENERATED -- do not hand-edit it. Rebuild from the seo-system repo: node optimization/conversions/scripts/build-browser-attribution.mjs --client newlife --write");
+
+for (const f of ["js/main.js", "js/main.min.js", "js/contact-popup.js", "js/contact-popup.min.js"]) {
+  need(f, (s) => s.includes("nlAttr(payload)"),
+    'must send the lead payload through nlAttr() so the visitor\'s channel and first-touch landing page reach GoHighLevel. If you edited the readable file, update the .min twin too.');
+}
+need("trades/free-website/index.html", (s) => s.includes("nlAttr(payload)"),
+  "Free Website form must send its payload through nlAttr() (SEO attribution).");
+
+// The script tag itself, on every eligible page. Warn, not fail: the Tracking
+// guard workflow adds it on main, so a new post in a PR is expected to warn.
+const attrMissing = [];
+for (const f of html) {
+  const s = read(f);
+  if (!s || /http-equiv=["']refresh["']/i.test(s) || !/<head(\s[^>]*)?>/i.test(s)) continue;
+  const n = count(s, "/" + ATTR_SRC);
+  if (n > 1) fails.push(`${f}: loads /${ATTR_SRC} more than once.`);
+  else if (!n) attrMissing.push(f);
+}
+if (attrMissing.length) {
+  warns.push(`${attrMissing.length} page(s) don't load /${ATTR_SRC} yet. A visitor landing there would have no attribution at all. To do it now run: node scripts/add-attribution.mjs --write`);
+  attrMissing.slice(0, 10).forEach((f) => warns.push(`  - ${f}`));
+}
+
 for (const w of warns) console.log(`::warning::${w}`);
 for (const f of fails) console.log(`::error::${f}`);
 console.log(fails.length ? `\nTracking check FAILED (${fails.length}). See TRACKING.md.` : "\nTracking check passed.");
