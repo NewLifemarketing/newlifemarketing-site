@@ -1,24 +1,21 @@
-/* Service page hero: copy on the left, product visual on the right, proof strip
-   underneath. First used on /services/google-ads/. Built to be reused on the
-   other service pages: keep .sh / .sh-strip, swap what is inside .sh-visual.
+/* Service page hero: copy on the left, product visual on the right. First used on /services/google-ads/. Built to be reused on the
+   other service pages: keep .sh, swap what is inside .sh-visual.
    Colour rule: bright blue (--blue) is for the booking CTA only. Everything else
    here stays neutral, on the normal light page background. */
-.sh{position:relative;overflow:hidden;color:#0D0D14}
+.sh{position:relative;overflow:hidden;border-bottom:1px solid #E4E7EC;color:#0D0D14}
 .sh>.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
-.sh-copy{padding-block:clamp(3rem,5.5vw,5rem)}
-.sh .review-strip{justify-content:flex-start;font-size:1rem}
-.sh h1.kicker{color:#55555F;font-size:.86rem;margin-bottom:.8rem}
+.sh-copy{max-width:35rem;padding-block:clamp(3rem,5.5vw,5rem)}
 .sh .hero-title{color:#0D0D14;font-size:clamp(2.5rem,5.1vw,4.4rem);line-height:1;margin-bottom:.42em}
 .sh .lead{color:#4B4B57;max-width:35rem;margin:0 0 2rem}
-.sh-ctas{display:flex;flex-wrap:wrap;gap:.9rem}
+.sh-ctas{display:flex;justify-content:center}
 .sh-btn{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:60px;padding:.9rem 1.7rem;border-radius:14px;font-family:var(--font-display);font-style:italic;font-weight:800;font-size:1.08rem;line-height:1.1;text-transform:uppercase;text-decoration:none;transition:transform .18s,background .18s}
 .sh-btn svg{width:21px;height:21px;flex:0 0 auto}
 .sh-btn:hover{transform:translateY(-2px)}
 .sh-btn:focus-visible{outline:3px solid #0D0D14;outline-offset:3px}
 .sh-btn.main{background:var(--blue);color:#fff;box-shadow:0 14px 34px rgba(33,150,243,.35)}
 .sh-btn.main:hover{background:#1976D2}
-.sh-btn.alt{background:#0D0D14;color:#fff;box-shadow:0 12px 28px rgba(13,13,20,.2)}
-.sh-btn.alt:hover{background:#23232F}
+/* Rating under the client logos */
+.sh-rating{margin:1.6rem 0 0}
 
 /* Phone: runs off the bottom edge of the hero */
 .sh-visual{position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:500px}
@@ -48,22 +45,9 @@
 .sh-call svg{width:17px;height:17px;color:#fff}
 @keyframes sh-blink{50%{opacity:0}}
 
-/* Proof strip */
-.sh-strip{position:relative;background:#fff;border-top:1px solid #E4E7EC;border-bottom:1px solid #E4E7EC;color:#0D0D14}
-.sh-strip ul{list-style:none;margin:0;padding:1.9rem 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6rem}
-.sh-strip li{display:flex;gap:.85rem;align-items:flex-start;margin:0}
-.sh-ic{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#0D0D14;color:#fff}
-.sh-ic svg{width:21px;height:21px}
-.sh-strip strong{display:block;font-size:1.06rem;line-height:1.25;margin-bottom:.2rem}
-.sh-strip span.sh-t{font-size:.92rem;line-height:1.45;color:#4B4B57;text-wrap:pretty}
-
-@media (max-width:1000px){
-  .sh-strip ul{grid-template-columns:1fr 1fr}
-}
 @media (max-width:860px){
   .sh>.wrap{grid-template-columns:minmax(0,1fr);gap:0}
-  .sh-copy{padding-block:2.4rem 2.2rem;text-align:center}
-  .sh .review-strip,.sh-ctas{justify-content:center}
+  .sh-copy{max-width:none;padding-block:2.4rem 2.2rem;text-align:center}
   .sh .lead{margin-inline:auto;font-size:1.06rem}
   .sh-visual{height:400px;width:min(100%,350px)}
   .sh-phone{width:270px}
@@ -72,7 +56,6 @@
 }
 @media (max-width:560px){
   .sh-btn{width:100%;padding-inline:1rem;font-size:clamp(.92rem,4.5vw,1.08rem);white-space:nowrap}
-  .sh-strip ul{grid-template-columns:1fr;gap:1.15rem;padding-block:1.6rem}
 }
 @media (prefers-reduced-motion:reduce){
   .sh-caret{animation:none}.sh-ad,.sh-call,.sh-btn{transition:none}
