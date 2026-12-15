@@ -1,48 +1,47 @@
 /* Service page hero: copy on the left, product visual on the right, proof strip
    underneath. First used on /services/google-ads/. Built to be reused on the
-   other service pages: keep .sh / .sh-strip, swap what is inside .sh-visual. */
-.sh{position:relative;overflow:hidden;color:#fff;background:linear-gradient(180deg,#1976D2 0%,#1259AD 52%,#0B3A78 100%);margin-top:-87px;padding-top:87px}
-.sh::before{content:"";position:absolute;inset:0;background:radial-gradient(46% 70% at 76% 46%,rgba(120,200,255,.38),transparent 70%);pointer-events:none}
+   other service pages: keep .sh / .sh-strip, swap what is inside .sh-visual.
+   Colour rule: bright blue (--blue) is for the booking CTA only. Everything else
+   here stays neutral, on the normal light page background. */
+.sh{position:relative;overflow:hidden;color:#0D0D14}
 .sh>.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
 .sh-copy{padding-block:clamp(3rem,5.5vw,5rem)}
-.sh .review-strip{justify-content:flex-start;color:#EAF3FD;font-size:1rem}
-.sh .review-strip .rs-text strong{color:#fff}
-.sh .review-strip .rs-g{background:#fff;border-radius:50%;padding:3px;width:24px;height:24px}
-.sh h1.kicker{color:#CFE8FF;font-size:.86rem;margin-bottom:.8rem}
-.sh .hero-title{color:#fff;font-size:clamp(2.5rem,5.1vw,4.4rem);line-height:1;margin-bottom:.42em}
-.sh .lead{color:#EAF3FD;max-width:35rem;margin:0 0 2rem}
+.sh .review-strip{justify-content:flex-start;font-size:1rem}
+.sh h1.kicker{color:#55555F;font-size:.86rem;margin-bottom:.8rem}
+.sh .hero-title{color:#0D0D14;font-size:clamp(2.5rem,5.1vw,4.4rem);line-height:1;margin-bottom:.42em}
+.sh .lead{color:#4B4B57;max-width:35rem;margin:0 0 2rem}
 .sh-ctas{display:flex;flex-wrap:wrap;gap:.9rem}
 .sh-btn{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:60px;padding:.9rem 1.7rem;border-radius:14px;font-family:var(--font-display);font-style:italic;font-weight:800;font-size:1.08rem;line-height:1.1;text-transform:uppercase;text-decoration:none;transition:transform .18s,background .18s}
 .sh-btn svg{width:21px;height:21px;flex:0 0 auto}
 .sh-btn:hover{transform:translateY(-2px)}
-.sh-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.sh-btn.main{background:#fff;color:#1259AD;box-shadow:0 14px 34px rgba(5,25,60,.32)}
-.sh-btn.main:hover{background:#EAF3FD}
-.sh-btn.alt{background:#0D0D14;color:#fff;box-shadow:0 14px 34px rgba(5,25,60,.25)}
+.sh-btn:focus-visible{outline:3px solid #0D0D14;outline-offset:3px}
+.sh-btn.main{background:var(--blue);color:#fff;box-shadow:0 14px 34px rgba(33,150,243,.35)}
+.sh-btn.main:hover{background:#1976D2}
+.sh-btn.alt{background:#0D0D14;color:#fff;box-shadow:0 12px 28px rgba(13,13,20,.2)}
 .sh-btn.alt:hover{background:#23232F}
 
 /* Phone: runs off the bottom edge of the hero */
 .sh-visual{position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:500px}
-.sh-phone{position:absolute;left:50%;top:0;width:310px;height:640px;transform:translateX(-50%);background:#F3F6FB;border:10px solid #0D0D14;border-radius:46px;box-shadow:0 30px 70px rgba(3,18,48,.5);padding:52px 16px 0}
+.sh-phone{position:absolute;left:50%;top:0;width:310px;height:640px;transform:translateX(-50%);background:#F1F2F5;border:10px solid #0D0D14;border-radius:46px;box-shadow:0 30px 70px rgba(13,13,20,.24);padding:52px 16px 0}
 .sh-phone::before{content:"";position:absolute;left:50%;top:13px;width:88px;height:23px;transform:translateX(-50%);border-radius:20px;background:#0D0D14}
 .sh-search{display:flex;align-items:center;gap:.55rem;height:46px;padding:0 1rem;border-radius:24px;background:#fff;box-shadow:0 2px 10px rgba(13,13,20,.13);color:#202027;font-size:.93rem;white-space:nowrap}
-.sh-search svg{width:18px;height:18px;color:#1976D2;flex:0 0 auto}
-.sh-caret{width:2px;height:18px;margin-left:-.4rem;background:#1976D2;animation:sh-blink 1s steps(1) infinite}
+.sh-search svg{width:18px;height:18px;color:#6C6C7A;flex:0 0 auto}
+.sh-caret{width:2px;height:18px;margin-left:-.4rem;background:#0D0D14;animation:sh-blink 1s steps(1) infinite}
 .sh-rows{margin-top:232px;display:grid;gap:13px}
 .sh-rows div{background:#fff;border-radius:14px;padding:15px;display:grid;gap:8px}
-.sh-rows i{display:block;height:8px;border-radius:5px;background:#DCE3ED}
-.sh-rows i:first-child{width:58%;background:#C5D3E6}.sh-rows i:last-child{width:80%}
-.sh-ad{position:absolute;left:0;right:0;top:130px;padding:1.2rem 1.35rem 1.25rem;border-radius:22px;background:#fff;color:#3C3C48;box-shadow:0 24px 54px rgba(3,18,48,.38);transition:opacity .3s,transform .3s}
+.sh-rows i{display:block;height:8px;border-radius:5px;background:#E2E3E9}
+.sh-rows i:first-child{width:58%;background:#CDCFD8}.sh-rows i:last-child{width:80%}
+.sh-ad{position:absolute;left:0;right:0;top:130px;padding:1.2rem 1.35rem 1.25rem;border-radius:22px;background:#fff;color:#3C3C48;box-shadow:0 22px 54px rgba(13,13,20,.2),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
 .sh-ad.out{opacity:0;transform:translateY(12px)}
 .sh-ad-top{display:flex;gap:.45rem;font-size:.82rem;color:#5A5A67;margin:0 0 .4rem}
 .sh-ad-top b{color:#0D0D14}
-.sh-ad-name{font-size:1.38rem;font-weight:700;line-height:1.2;color:#1A3FB0;margin:0 0 .4rem}
+.sh-ad-name{font-size:1.38rem;font-weight:700;line-height:1.2;color:#1A0DAB;margin:0 0 .4rem}
 .sh-ad-text{font-size:.92rem;line-height:1.5;margin:0 0 .9rem;min-height:2.9em}
 .sh-ad-acts{display:flex;gap:.55rem}
-.sh-ad-acts span{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .95rem;border-radius:20px;font-size:.85rem;font-weight:600;background:#E7F1FC;color:#1259AD}
-.sh-ad-acts span:first-child{background:#1976D2;color:#fff}
+.sh-ad-acts span{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .95rem;border-radius:20px;font-size:.85rem;font-weight:600;background:#EEEFF3;color:#27272F}
+.sh-ad-acts span:first-child{background:#0D0D14;color:#fff}
 .sh-ad-acts svg{width:14px;height:14px}
-.sh-call{position:absolute;right:-14px;top:378px;display:flex;align-items:center;gap:.7rem;padding:.75rem 1.1rem .75rem .8rem;border-radius:16px;background:#0D0D14;color:#fff;box-shadow:0 18px 40px rgba(3,18,48,.45);font-size:.8rem;line-height:1.35;transition:opacity .35s,transform .35s}
+.sh-call{position:absolute;right:-14px;top:378px;display:flex;align-items:center;gap:.7rem;padding:.75rem 1.1rem .75rem .8rem;border-radius:16px;background:#0D0D14;color:#fff;box-shadow:0 18px 40px rgba(13,13,20,.3);font-size:.8rem;line-height:1.35;transition:opacity .35s,transform .35s}
 .sh-call.out{opacity:0;transform:translateY(14px) scale(.96)}
 .sh-call b{display:block;font-size:.95rem}
 .sh-call em{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#22A861}
@@ -50,10 +49,10 @@
 @keyframes sh-blink{50%{opacity:0}}
 
 /* Proof strip */
-.sh-strip{background:#fff;border-bottom:1px solid #E4E7EC;color:#0D0D14}
+.sh-strip{position:relative;background:#fff;border-top:1px solid #E4E7EC;border-bottom:1px solid #E4E7EC;color:#0D0D14}
 .sh-strip ul{list-style:none;margin:0;padding:1.9rem 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6rem}
 .sh-strip li{display:flex;gap:.85rem;align-items:flex-start;margin:0}
-.sh-ic{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#1976D2;color:#fff}
+.sh-ic{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#0D0D14;color:#fff}
 .sh-ic svg{width:21px;height:21px}
 .sh-strip strong{display:block;font-size:1.06rem;line-height:1.25;margin-bottom:.2rem}
 .sh-strip span.sh-t{font-size:.92rem;line-height:1.45;color:#4B4B57;text-wrap:pretty}
