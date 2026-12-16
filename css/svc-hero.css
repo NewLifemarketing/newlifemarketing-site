@@ -215,6 +215,11 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 @media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 24px);margin-inline:-12px}}
 @media (prefers-reduced-motion:reduce){.sh-wide .sh-visual *{animation:none!important;transition:none}}
 
-/* Platform logo as an iPhone app icon, over the top right corner of the phone. First used on Meta Ads. */
-.sh-mark{position:absolute;z-index:3;box-sizing:border-box;left:calc(50% + var(--pw)*.5 - 56px);top:-30px;width:92px;height:92px;padding:13px;border-radius:22.5%;background:linear-gradient(#fff,#F1F3F7);box-shadow:0 10px 24px rgba(13,13,20,.24),0 2px 5px rgba(13,13,20,.12),inset 0 0 0 .5px rgba(13,13,20,.08)}
-@media (max-width:860px){.sh-mark{width:68px;height:68px;padding:10px;top:-22px;left:calc(50% + var(--pw)*.5 - 42px)}}
+/* Platform logos as iPhone app icons, starting at the top right corner of the phone or
+   laptop and running down its edge. The art is in assets/brand/apps/. */
+.sh-apps{position:absolute;z-index:3;display:flex;flex-direction:column;gap:14px;left:calc(50% + var(--pw)*.5 - 56px);top:-30px;width:92px}
+.sh-apps img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:22.5%;box-shadow:0 10px 24px rgba(13,13,20,.24),0 2px 5px rgba(13,13,20,.12)}
+.sh-apps.many{width:80px;left:calc(50% + var(--pw)*.5 - 46px)}
+.sh-lap .sh-apps{left:auto;right:.6cqw;top:-2.6cqw;width:14cqw;gap:1.9cqw}
+.sh-lap .sh-apps.many{left:auto;width:10.6cqw;right:1.4cqw}
+@media (max-width:860px){.sh-visual>.sh-apps{width:68px;top:-22px;gap:10px;left:calc(50% + var(--pw)*.5 - 42px)}.sh-visual>.sh-apps.many{width:58px;left:calc(50% + var(--pw)*.5 - 34px)}}
