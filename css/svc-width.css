@@ -7,3 +7,12 @@ section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="te
 /* Photo beside the text of its section (creative production) */
 .svc-side{margin:2rem 0}.svc-side .abm-fig{margin:0}.svc-side .svc-mod-copy>:first-child{margin-top:0}.svc-side .svc-mod-copy>:last-child{margin-bottom:0}
 @media (min-width:881px){.svc-side{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.svc-side.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
+/* Websites page: picture grid of every site we built */
+.web-built h2{text-align:center;margin:0 auto 2rem}
+.wb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}
+.wb{display:block;overflow:hidden;border:1px solid #E2E3E9;border-radius:14px;background:#fff;color:#5A5A67;text-decoration:none;transition:transform .2s,box-shadow .2s}
+a.wb:hover,a.wb:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px rgba(13,13,20,.12)}
+.wb img{display:block;width:100%;height:auto;border-bottom:1px solid #E2E3E9}
+.wb span{display:block;padding:.85rem 1.1rem 1rem;font-size:.95rem}.wb b{display:block;color:#0D0D14;font-size:1.08rem}
+@media (max-width:700px){.wb-grid{grid-template-columns:1fr;gap:1.1rem}}
+@media (prefers-reduced-motion:reduce){.wb{transition:none}}
