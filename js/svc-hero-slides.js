@@ -2,7 +2,7 @@
    screens (laptop and phone), each is a .sh-set and they change together. All content is in
    the page and all motion is in css/svc-hero.css, so this only moves the "on" class.
    data-sh-slides is the time per slide, or "scroll": then each slide is a whole website that
-   scrolls down its screen, and the next one comes in when it reaches the bottom.
+   scrolls slowly down its screen, and the next one comes in when the scroll ends.
    Decorative only. With no JS or with reduced motion the first slide stays. */
 (function () {
   "use strict";
@@ -34,6 +34,6 @@
   }
   if (document.readyState === "complete") fetchRest(); else window.addEventListener("load", fetchRest);
   root.addEventListener("animationend", function (e) {
-    if (e.target.parentNode === sets[0][n]) setTimeout(next, 900); /* a short rest at the bottom */
+    if (e.target.parentNode === sets[0][n]) setTimeout(next, 250);
   });
 })();

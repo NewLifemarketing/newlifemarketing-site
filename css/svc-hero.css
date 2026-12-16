@@ -183,12 +183,14 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 .sh-pan img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;animation:sh-pan 22s linear infinite}
 @keyframes sh-pan{0%{transform:none;animation-timing-function:cubic-bezier(.25,.25,.7,1)}46%,52%{transform:translateX(calc(100cqw - 100%));animation-timing-function:cubic-bezier(.3,0,.7,1)}98%,to{transform:none}}
 
-/* Websites: each client site scrolls slowly down the screen, then the next one takes over.
-   .was keeps the last site at the bottom while it fades out. */
+/* Websites: each client site rests a moment, eases into a slow scroll, then the next one takes
+   over. .top is the site's own header, held in place so the company name is always in view.
+   .was keeps the last site where it stopped while it fades out. */
 .sh-long{container-type:size;overflow:hidden}
 .sh-long img{display:block;width:100%;height:auto}
-.sh-long.on img,.sh-long.was img{animation:sh-long 26s cubic-bezier(.3,.25,.75,1) forwards}
-@keyframes sh-long{to{transform:translateY(calc(100cqh - 100%))}}
+.sh-long .top{position:absolute;left:0;top:0;object-fit:cover;object-position:top}
+.sh-long.on .go,.sh-long.was .go{animation:sh-long 8s linear both}
+@keyframes sh-long{0%,9%{transform:none;animation-timing-function:cubic-bezier(.55,0,.75,.75)}to{transform:translateY(-55cqh)}}
 
 /* Real screenshots further down the page */
 .rs-shot{display:block;width:100%;height:auto}
@@ -212,3 +214,11 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 }
 @media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 24px);margin-inline:-12px}}
 @media (prefers-reduced-motion:reduce){.sh-wide .sh-visual *{animation:none!important;transition:none}}
+
+/* Platform logos scattered behind the hero: strongest at the top and the sides, fading
+   towards the middle and gone before the line. First tried on Meta Ads. */
+.sh:has(.sh-marks){overflow:visible;clip-path:inset(-180px 0 0 0)}
+.sh-marks{position:absolute;overflow:hidden;inset:-150px 0 0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 45%,transparent 90%);mask-image:linear-gradient(#000 45%,transparent 90%)}
+.sh-marks img{position:absolute;width:var(--s);height:var(--s);transform:translate(-50%,-50%) rotate(var(--r))}
+@media (max-width:860px){.sh-marks img{width:calc(var(--s)*.6);height:calc(var(--s)*.6)}.sh-marks .in{display:none}}
+@media (max-width:1400px){.sh-marks .out{display:none}}

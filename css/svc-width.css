@@ -1,0 +1,7 @@
+/* Service pages: text runs the full width of its section (it used to stop near the middle),
+   and booking buttons sit under the text, lined up with it. Centred blocks keep their own
+   width: the hero, the pull-quote banner and centred closing sections. */
+section:not(.sh):not(.hero) .wrap:not([style*="text-align:center"]) :is(.lead,.guide-toc .muted){max-width:none!important}
+section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="text-align:center"])>:is(p,.faq){max-width:none!important}
+section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="text-align:center"]) .svc-ctas.cta-big-wrap:not(.svc-banner *){flex-direction:row;justify-content:flex-start;gap:1.1rem 1.75rem;margin-top:2.25rem}
+@media (max-width:640px){section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="text-align:center"]) .svc-ctas.cta-big-wrap:not(.svc-banner *){flex-direction:column;align-items:center}}
