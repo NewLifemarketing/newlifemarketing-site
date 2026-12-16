@@ -112,3 +112,32 @@
   .sh-reel video{height:392px}
 }
 @media (prefers-reduced-motion:reduce){.sh-post,.sh-reel video{transition:none}}
+
+/* Feed-post version of the phone (LinkedIn ads). Driven by js/svc-hero-feed.js */
+.sh-to{color:#6C6C7A;white-space:nowrap}
+.sh-feed{position:absolute;left:0;right:0;top:118px;padding:.95rem 1.1rem;border-radius:22px;background:#fff;color:#3C3C48;box-shadow:0 22px 54px rgba(13,13,20,.2),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
+.sh-feed.out{opacity:0;transform:translateY(12px)}
+.sh-feed p{margin:0}
+.sh-feed-top{display:flex;align-items:center;gap:.7rem;font-size:.82rem;line-height:1.35;color:#5A5A67}
+.sh-feed-top b{display:block;font-size:1rem;color:#0D0D14}
+.sh-feed .sh-ava{width:42px;height:42px;border-radius:10px}
+.sh-feed .sh-ava img{width:34px;height:34px;object-fit:contain}
+.sh-feed .sh-feed-text{margin:.65rem 0 .75rem;font-size:.95rem;line-height:1.4;min-height:2.8em}
+.sh-feed-img{display:block;width:100%;height:140px;object-fit:cover;border-radius:12px}
+.sh-feed-end{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.75rem;font-size:.85rem;color:#5A5A67}
+@media (min-width:1241px){
+  .sh-feed{top:132px;padding:1.15rem 1.4rem;border-radius:28px}
+  .sh-feed-top{font-size:.92rem}.sh-feed-top b{font-size:1.15rem}
+  .sh-feed .sh-feed-text{font-size:1.05rem}
+  .sh-feed-img{height:142px}
+}
+@media (max-width:860px){
+  .sh-feed{top:112px;padding:.8rem .95rem}
+  .sh-feed .sh-feed-text{font-size:.88rem;margin:.5rem 0 .6rem}
+  .sh-feed-img{height:102px}
+  .sh-feed-end{margin-top:.6rem}
+}
+@media (prefers-reduced-motion:reduce){.sh-feed{transition:none}}
+/* Copy blocks that used to sit beside a "video coming soon" box */
+.svc-mod-unwrapped{margin-top:2rem}
+@media (max-width:860px){[data-sh-feed] .sh-search{font-size:.84rem;gap:.45rem}}
