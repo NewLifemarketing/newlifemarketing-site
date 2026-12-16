@@ -7,13 +7,8 @@
 .sh-copy{max-width:35rem;padding-block:clamp(3rem,5.5vw,5rem)}
 .sh .hero-title{color:#0D0D14;font-size:clamp(2.5rem,5.1vw,4.4rem);line-height:1;margin-bottom:.42em}
 .sh .lead{color:#4B4B57;max-width:35rem;margin:0 0 2rem}
-.sh-ctas{display:flex;justify-content:center}
-.sh-btn{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:60px;padding:.9rem 1.7rem;border-radius:14px;font-family:var(--font-display);font-style:italic;font-weight:800;font-size:1.08rem;line-height:1.1;text-transform:uppercase;text-decoration:none;transition:transform .18s,background .18s}
-.sh-btn svg{width:21px;height:21px;flex:0 0 auto}
-.sh-btn:hover{transform:translateY(-2px)}
-.sh-btn:focus-visible{outline:3px solid #0D0D14;outline-offset:3px}
-.sh-btn.main{background:var(--blue);color:#fff;box-shadow:0 14px 34px rgba(33,150,243,.35)}
-.sh-btn.main:hover{background:#1976D2}
+/* The button is the shared .cta-big.tb.solid, same as every other booking button */
+.sh-ctas{display:flex;justify-content:flex-start}
 /* Rating under the client logos */
 .sh-rating{margin:1.6rem 0 0}
 
@@ -71,6 +66,7 @@
 @media (max-width:860px){
   .sh>.wrap{grid-template-columns:minmax(0,1fr);gap:0}
   .sh-copy{max-width:none;padding-block:1.6rem 2.4rem;text-align:center}
+  .sh-ctas{justify-content:center}
   .sh .hero-title{margin-bottom:.8rem}
   .sh .lead{margin:0 auto 1.6rem;font-size:1.125rem;line-height:1.4}
   .sh-visual{height:400px;width:min(100%,350px);margin-top:0}
@@ -78,9 +74,11 @@
   .sh-ad{top:118px;padding:1.05rem 1.15rem}
   .sh-call{right:0;top:322px}
 }
+/* Phones: every booking button on the page stays on one line */
 @media (max-width:560px){
-  .sh-btn{width:100%;padding-inline:1rem;font-size:clamp(.92rem,4.5vw,1.08rem);white-space:nowrap}
+  .svc-page .cta-big{justify-content:center;padding-inline:1rem;gap:.6rem;font-size:clamp(.88rem,4.5vw,1.05rem);white-space:nowrap}
+  .svc-page .cta-big svg{width:22px;height:22px}
 }
 @media (prefers-reduced-motion:reduce){
-  .sh-caret{animation:none}.sh-ad,.sh-call,.sh-btn{transition:none}
+  .sh-caret{animation:none}.sh-ad,.sh-call{transition:none}
 }
