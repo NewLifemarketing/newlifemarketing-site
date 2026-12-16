@@ -180,8 +180,15 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 
 /* CRM: the pipeline stages slide right and left while the menu and header stay put */
 .sh-pan{position:absolute;left:19.45%;right:0;top:34.75%;bottom:0;overflow:hidden;container-type:inline-size}
-.sh-pan img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;animation:sh-pan 24s ease-in-out infinite}
-@keyframes sh-pan{0%,6%{transform:none}46%,56%{transform:translateX(calc(100cqw - 100%))}96%,to{transform:none}}
+.sh-pan img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;animation:sh-pan 22s linear infinite}
+@keyframes sh-pan{0%{transform:none;animation-timing-function:cubic-bezier(.25,.25,.7,1)}46%,52%{transform:translateX(calc(100cqw - 100%));animation-timing-function:cubic-bezier(.3,0,.7,1)}98%,to{transform:none}}
+
+/* Websites: each client site scrolls slowly down the screen, then the next one takes over.
+   .was keeps the last site at the bottom while it fades out. */
+.sh-long{container-type:size;overflow:hidden}
+.sh-long img{display:block;width:100%;height:auto}
+.sh-long.on img,.sh-long.was img{animation:sh-long 26s cubic-bezier(.3,.25,.75,1) forwards}
+@keyframes sh-long{to{transform:translateY(calc(100cqh - 100%))}}
 
 /* Real screenshots further down the page */
 .rs-shot{display:block;width:100%;height:auto}
@@ -191,7 +198,7 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 .sh-duo{padding-bottom:5%}
 .sh-mini{position:absolute;z-index:2;right:1%;bottom:0;width:25%;aspect-ratio:9/18.5;container-type:inline-size}
 .sh-mini>div{position:absolute;inset:0;overflow:hidden;border:3.2cqw solid #050507;border-radius:17cqw;background:#fff;box-shadow:0 0 0 .6cqw #5C5E67,0 0 0 1.7cqw #C9CBD2,0 0 0 2.3cqw #7B7D86,0 1.2rem 2.6rem rgba(13,13,20,.34)}
-.sh-mini img.sh-slide{top:13cqw;height:calc(100% - 13cqw)}
+.sh-mini .sh-slide{top:13cqw;bottom:0}
 .sh-mini>div::after{content:"";position:absolute;left:50%;top:3.5cqw;width:30cqw;height:7.5cqw;transform:translateX(-50%);border-radius:4cqw;background:#050507}
 .sh-mini .sh-stat{top:3cqw;height:8.5cqw;padding:0 8cqw;font-size:5.6cqw}.sh-mini .sh-stat svg{width:16cqw;height:4cqw}
 
