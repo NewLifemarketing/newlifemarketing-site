@@ -78,7 +78,11 @@
 @media (max-width:560px){
   .svc-page .cta-big{justify-content:center;padding-inline:1rem;gap:.6rem;font-size:clamp(.88rem,4.5vw,1.05rem);white-space:nowrap}
   .svc-page .cta-big svg{width:22px;height:22px}
+  /* narrower padded box: shrink to fit */
+  .svc-page .svc-banner .cta-big{font-size:clamp(.7rem,3.75vw,1.05rem);padding-inline:.8rem;gap:.45rem}
+  .svc-page .svc-banner .cta-big svg{width:18px;height:18px}
 }
+@media (max-width:350px){.svc-page .cta-big{white-space:normal}}
 @media (prefers-reduced-motion:reduce){
   .sh-caret{animation:none}.sh-ad,.sh-call{transition:none}
 }
