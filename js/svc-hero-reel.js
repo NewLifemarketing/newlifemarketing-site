@@ -19,11 +19,7 @@
       ["social-ja", "J&A Contracting", "Follow"],
       ["social-aarons", "Aaron\u2019s", "Follow"]
     ],
-    film: [
-      ["film-ar"],
-      ["film-bis"],
-      ["film-elite"]
-    ]
+    film: [["film-elite"]]
   };
   var ads = sets[root.getAttribute("data-sh-reel")] || sets.meta;
   var n = 0, visible = true;
@@ -43,6 +39,7 @@
     phone.classList.remove("out");
     play();
   }
+  video.loop = ads.length === 1;
   video.addEventListener("ended", function () {
     phone.classList.add("out"); if (post) post.classList.add("out");
     n = (n + 1) % ads.length;

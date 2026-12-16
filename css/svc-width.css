@@ -4,3 +4,6 @@
 section:not(.sh):not(.hero) .wrap:not([style*="text-align:center"]) :is(.lead,.guide-toc .muted){max-width:none!important}
 section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="text-align:center"])>:is(p,.faq){max-width:none!important}
 section:not(.sh):not(.hero):not(.svc-final):not(.cta-band) .wrap:not([style*="text-align:center"]) .svc-ctas.cta-big-wrap:not(.svc-banner *){margin-top:2.25rem}
+/* Photo beside the text of its section (creative production) */
+.svc-side{margin:2rem 0}.svc-side .abm-fig{margin:0}.svc-side .svc-mod-copy>:first-child{margin-top:0}.svc-side .svc-mod-copy>:last-child{margin-bottom:0}
+@media (min-width:881px){.svc-side{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.svc-side.rev{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}
