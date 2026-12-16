@@ -215,10 +215,6 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 @media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 24px);margin-inline:-12px}}
 @media (prefers-reduced-motion:reduce){.sh-wide .sh-visual *{animation:none!important;transition:none}}
 
-/* Platform logos scattered behind the hero: strongest at the top and the sides, fading
-   towards the middle and gone before the line. First tried on Meta Ads. */
-.sh:has(.sh-marks){overflow:visible;clip-path:inset(-180px 0 0 0)}
-.sh-marks{position:absolute;overflow:hidden;inset:-150px 0 0;pointer-events:none;-webkit-mask-image:linear-gradient(#000 45%,transparent 90%);mask-image:linear-gradient(#000 45%,transparent 90%)}
-.sh-marks img{position:absolute;width:var(--s);height:var(--s);transform:translate(-50%,-50%) rotate(var(--r))}
-@media (max-width:860px){.sh-marks img{width:calc(var(--s)*.6);height:calc(var(--s)*.6)}.sh-marks .in{display:none}}
-@media (max-width:1400px){.sh-marks .out{display:none}}
+/* One faint platform logo tucked beside the phone. First used on Meta Ads. */
+.sh-mark{position:absolute;right:calc(50% + var(--pw)*.5 - 40px);top:6px;width:210px;height:210px;transform:rotate(-12deg);opacity:.32}
+@media (max-width:860px){.sh-mark{display:none}}
