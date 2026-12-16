@@ -1,0 +1,242 @@
+/* Service page hero: copy on the left, product visual on the right. First used on /services/google-ads/. Built to be reused on the
+   other service pages: keep .sh, swap what is inside .sh-visual.
+   Colour rule: bright blue (--blue) is for the booking CTA only. Everything else
+   here stays neutral, on the normal light page background. */
+.sh{position:relative;overflow:hidden;overflow:clip;border-bottom:1px solid #E4E7EC;color:#0D0D14}
+.sh>.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
+.sh-copy{max-width:35rem;padding-block:clamp(2.25rem,4.1vw,3rem)}
+.sh .hero-title{color:#0D0D14;font-size:clamp(2.1rem,5vw,3.85rem);line-height:1.04;margin-bottom:1.35rem}
+.sh .lead{color:#4B4B57;max-width:35rem;margin:0 0 2rem}
+/* The button is the shared .cta-big.tb.solid, same as every other booking button */
+.sh-ctas{display:flex;justify-content:flex-start}
+/* Google rating, above the headline */
+.sh-rating{justify-content:flex-start;margin:0 0 1rem}
+
+/* Phone: runs off the bottom edge of the hero. .sh-edge is the metal body behind it,
+   with the side buttons; .sh-stat is the clock and battery row. */
+.sh-edge{position:absolute;left:50%;top:-4px;width:calc(var(--pw) + 8px);height:648px;transform:translateX(-50%);border-radius:calc(var(--pr) + 4px);background:linear-gradient(90deg,#4B4D55,#D4D6DC 1%,#8B8D96 2.2%,#5C5E67 50%,#8B8D96 97.8%,#D4D6DC 99%,#4B4D55)}
+.sh-edge::before,.sh-edge::after{content:"";position:absolute;width:4px;background:linear-gradient(90deg,#8B8D96,#4B4D55)}
+.sh-edge::before{left:-3px;top:148px;height:46px;border-radius:2px 0 0 2px;box-shadow:0 58px 0 #6B6D76,0 -48px 0 -1px #6B6D76}
+.sh-edge::after{right:-3px;top:170px;height:76px;border-radius:0 2px 2px 0}
+.sh-stat{position:absolute;z-index:2;left:0;right:0;top:13px;display:flex;align-items:center;justify-content:space-between;height:23px;padding:0 9%;color:#0D0D14;font-size:.82rem;font-weight:600}
+.sh-stat svg{width:52px;height:12px}
+.sh-reel .sh-stat{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.sh-reel::after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:74px;background:linear-gradient(rgba(5,5,7,.5),transparent)}
+.sh-visual{--pw:310px;--pr:46px;position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:450px;margin-top:44px}
+.sh-phone{position:absolute;left:50%;top:0;width:var(--pw);height:640px;transform:translateX(-50%);background:#F1F2F5;border:9px solid #050507;border-radius:var(--pr);box-shadow:0 30px 70px rgba(13,13,20,.24);padding:52px 16px 0}
+.sh-phone::before{content:"";position:absolute;left:50%;top:13px;width:88px;height:23px;transform:translateX(-50%);border-radius:20px;background:radial-gradient(circle at calc(100% - 12px) 50%,#26345C 0 2px,#101522 3px 5px,transparent 6px),#050507}
+.sh-search{display:flex;align-items:center;gap:.55rem;height:46px;padding:0 1rem;border-radius:24px;background:#fff;box-shadow:0 2px 10px rgba(13,13,20,.13);color:#202027;font-size:.93rem;white-space:nowrap}
+.sh-search svg{width:18px;height:18px;color:#6C6C7A;flex:0 0 auto}
+.sh-caret{width:2px;height:18px;margin-left:-.4rem;background:#0D0D14;animation:sh-blink 1s steps(1) infinite}
+.sh-rows{margin-top:232px;display:grid;gap:13px}
+.sh-rows div{background:#fff;border-radius:14px;padding:15px;display:grid;gap:8px}
+.sh-rows i{display:block;height:8px;border-radius:5px;background:#E2E3E9}
+.sh-rows i:first-child{width:58%;background:#CDCFD8}.sh-rows i:last-child{width:80%}
+.sh-ad{position:absolute;left:0;right:0;top:130px;padding:1.2rem 1.35rem 1.25rem;border-radius:22px;background:#fff;color:#3C3C48;box-shadow:0 22px 54px rgba(13,13,20,.2),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
+.sh-ad.out{opacity:0;transform:translateY(12px)}
+.sh-ad-top{display:flex;gap:.45rem;font-size:.82rem;color:#5A5A67;margin:0 0 .4rem}
+.sh-ad-top b{color:#0D0D14}
+.sh-ad-name{font-size:1.38rem;font-weight:700;line-height:1.2;color:#1A0DAB;margin:0 0 .4rem}
+.sh-ad-text{font-size:.92rem;line-height:1.5;margin:0 0 .9rem;min-height:2.9em}
+.sh-ad-acts{display:flex;gap:.55rem}
+.sh-ad-acts span{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .95rem;border-radius:20px;font-size:.85rem;font-weight:600;background:#EEEFF3;color:#27272F}
+.sh-ad-acts span:first-child{background:#0D0D14;color:#fff}
+.sh-ad-acts svg{width:14px;height:14px}
+.sh-call{position:absolute;right:-14px;top:378px;display:flex;align-items:center;gap:.7rem;padding:.75rem 1.1rem .75rem .8rem;border-radius:16px;background:#0D0D14;color:#fff;box-shadow:0 18px 40px rgba(13,13,20,.3);font-size:.8rem;line-height:1.35;transition:opacity .35s,transform .35s}
+.sh-call.out{opacity:0;transform:translateY(14px) scale(.96)}
+.sh-call b{display:block;font-size:.95rem}
+.sh-call em{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#22A861}
+.sh-call svg{width:17px;height:17px;color:#fff}
+@keyframes sh-blink{50%{opacity:0}}
+
+/* Full-size desktop: proportions (type size, spacing, phone scale). Between 861px
+   and 1240px the smaller base sizes above apply. */
+@media (min-width:1241px){
+  .sh>.wrap{max-width:1288px;grid-template-columns:minmax(0,1fr) 474px;gap:2.5rem}
+  .sh-copy{max-width:43rem;padding-block:2.5rem}
+  .sh .hero-title{margin-bottom:1.05rem}
+  .sh .lead{max-width:43rem;font-size:1.4rem;line-height:1.42;margin-bottom:1.8rem}
+  .sh-visual{--pw:404px;--pr:58px;width:474px;height:490px;margin-top:76px}
+  .sh-phone{height:800px;padding:60px 22px 0}
+  .sh-edge{height:808px}
+  .sh-edge::before{top:176px;height:58px;box-shadow:0 72px 0 #6B6D76,0 -58px 0 -1px #6B6D76}
+  .sh-edge::after{top:200px;height:96px}
+  .sh-stat{top:15px;height:26px;font-size:1.02rem}.sh-stat svg{width:65px;height:15px}
+  .sh-phone::before{top:15px;width:104px;height:26px}
+  .sh-search{height:54px;border-radius:27px;padding:0 1.25rem;font-size:1.1rem}
+  .sh-search svg{width:21px;height:21px}
+  .sh-caret{height:21px}
+  .sh-rows{margin-top:290px}
+  .sh-ad{top:152px;padding:1.6rem 1.9rem 1.65rem;border-radius:30px}
+  .sh-ad-top{font-size:.95rem;margin-bottom:.5rem}
+  .sh-ad-name{font-size:1.95rem;margin-bottom:.5rem}
+  .sh-ad-text{font-size:1.04rem;margin-bottom:1.1rem}
+  .sh-ad-acts span{padding:.6rem 1.15rem;font-size:.95rem}
+  .sh-call{top:404px;right:-8px;font-size:.88rem;padding:.8rem 1.25rem .8rem .9rem}
+  .sh-call b{font-size:1.05rem}
+}
+
+@media (max-width:860px){
+  .sh-rating{justify-content:center}
+  .sh>.wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .sh-copy{max-width:none;padding-block:1.6rem 2.4rem;text-align:center}
+  .sh-ctas{justify-content:center}
+  .sh .hero-title{margin-bottom:.8rem}
+  .sh .lead{margin:0 auto 1.6rem;font-size:1.125rem;line-height:1.4}
+  .sh-visual{height:400px;width:min(100%,350px);margin-top:0}
+  .sh-visual{--pw:270px}
+  .sh-ad{top:118px;padding:1.05rem 1.15rem}
+  .sh-call{right:0;top:322px}
+}
+/* Phones: every booking button on the page stays on one line */
+@media (max-width:560px){
+  .svc-page .cta-big{justify-content:center;padding-inline:1rem;gap:.6rem;font-size:clamp(.88rem,4.5vw,1.05rem);white-space:nowrap}
+  .svc-page .cta-big svg{width:22px;height:22px}
+  /* narrower padded box: shrink to fit */
+  .svc-page .svc-banner .cta-big{font-size:clamp(.7rem,3.75vw,1.05rem);padding-inline:.8rem;gap:.45rem}
+  .svc-page .svc-banner .cta-big svg{width:18px;height:18px}
+}
+@media (max-width:350px){.svc-page .cta-big{white-space:normal}}
+@media (prefers-reduced-motion:reduce){
+  .sh-caret{animation:none}.sh-ad,.sh-call{transition:none}
+}
+
+/* Video-ad version of the phone (Meta ads): a real ad plays full screen, with the
+   sponsored card sitting across it. Driven by js/svc-hero-reel.js */
+.sh-phone.sh-reel{padding:0;overflow:hidden;background:#0D0D14}
+.sh-phone.sh-reel::before{z-index:1}
+.sh-reel video{display:block;width:100%;height:442px;object-fit:cover;transition:opacity .3s}
+.sh-reel.out video{opacity:0}
+.sh-post{position:absolute;left:0;right:0;top:350px;display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:22px;background:#fff;color:#5A5A67;box-shadow:0 22px 54px rgba(13,13,20,.26),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
+.sh-post.out{opacity:0;transform:translateY(12px)}
+.sh-ava{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #E2E3E9;overflow:hidden}
+.sh-ava img{width:100%;height:100%;object-fit:cover}
+.sh-post p{flex:1;min-width:0;margin:0;font-size:.82rem;line-height:1.35}
+.sh-post b{display:block;font-size:1rem;color:#0D0D14}
+.sh-go{flex:0 0 auto;padding:.6rem 1rem;border-radius:20px;background:#0D0D14;color:#fff;font-size:.85rem;font-weight:600;white-space:nowrap}
+@media (min-width:1241px){
+  .sh-post{top:370px;gap:1rem;padding:1.15rem 1.35rem;border-radius:28px}
+  .sh-ava{width:58px;height:58px}.sh-reel video{height:482px}
+  .sh-post p{font-size:.95rem}.sh-post b{font-size:1.25rem}
+  .sh-go{padding:.75rem 1.3rem;border-radius:24px;font-size:1rem}
+}
+@media (max-width:860px){
+  .sh-post{top:306px;gap:.6rem;padding:.75rem .8rem}
+  .sh-post b{font-size:.9rem;white-space:nowrap}.sh-go{padding:.5rem .8rem;font-size:.8rem}
+  .sh-reel video{height:392px}
+}
+@media (prefers-reduced-motion:reduce){.sh-post,.sh-reel video{transition:none}}
+
+/* Feed-post version of the phone (LinkedIn ads). Driven by js/svc-hero-feed.js */
+.sh-to{color:#6C6C7A;white-space:nowrap}
+.sh-feed{position:absolute;left:0;right:0;top:118px;padding:.95rem 1.1rem;border-radius:22px;background:#fff;color:#3C3C48;box-shadow:0 22px 54px rgba(13,13,20,.2),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
+.sh-feed.out{opacity:0;transform:translateY(12px)}
+.sh-feed p{margin:0}
+.sh-feed-top{display:flex;align-items:center;gap:.7rem;font-size:.82rem;line-height:1.35;color:#5A5A67}
+.sh-feed-top b{display:block;font-size:1rem;color:#0D0D14}
+.sh-feed .sh-ava{width:42px;height:42px;border-radius:10px}
+.sh-feed .sh-ava img{width:34px;height:34px;object-fit:contain}
+.sh-feed .sh-feed-text{margin:.65rem 0 .75rem;font-size:.95rem;line-height:1.4;min-height:2.8em}
+.sh-feed-img{display:block;width:100%;height:140px;object-fit:cover;border-radius:12px}
+.sh-feed-end{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.75rem;font-size:.85rem;color:#5A5A67}
+@media (min-width:1241px){
+  .sh-feed{top:132px;padding:1.15rem 1.4rem;border-radius:28px}
+  .sh-feed-top{font-size:.92rem}.sh-feed-top b{font-size:1.15rem}
+  .sh-feed .sh-feed-text{font-size:1.05rem}
+  .sh-feed-img{height:142px}
+}
+@media (max-width:860px){
+  .sh-feed{top:112px;padding:.8rem .95rem}
+  .sh-feed .sh-feed-text{font-size:.88rem;margin:.5rem 0 .6rem}
+  .sh-feed-img{height:102px}
+  .sh-feed-end{margin-top:.6rem}
+}
+@media (prefers-reduced-motion:reduce){.sh-feed{transition:none}}
+/* Copy blocks that used to sit beside a "video coming soon" box */
+.svc-mod-unwrapped{margin-top:2rem}
+@media (max-width:860px){[data-sh-feed] .sh-search{font-size:.84rem;gap:.45rem}}
+
+/* Laptop version (SEO, websites, CRM, software). The section also has .sh-wide.
+   Everything inside the screen is sized in em, and 1em follows the laptop's width, so
+   the same screen works at every size. */
+.sh-wide>.wrap{min-height:494px}
+.sh-wide .sh-visual{align-self:center;width:100%;height:auto;margin-top:0}
+.sh-lap{container-type:inline-size;position:relative;width:100%}
+.sh-lid{font-size:2.8cqw;position:relative;width:87%;margin:0 auto;padding:1em .6em .75em;border-radius:1.25em 1.25em 0 0;background:#08080B;box-shadow:0 0 0 .07em #2B2C32,0 0 0 .2em #C9CBD2,0 0 0 .26em #8A8C95}
+.sh-lid::before{content:"";position:absolute;left:50%;top:.36em;width:.3em;height:.3em;transform:translateX(-50%);border-radius:50%;background:#26345C;box-shadow:0 0 0 .08em #1B1C22}
+.sh-scr{position:relative;aspect-ratio:8/5;overflow:hidden;border-radius:.2em;background:#F4F5F8;color:#5A5A67;line-height:1.3;text-align:left}
+.sh-scr>img{display:block;width:100%;height:100%;object-fit:cover}
+.sh-base{font-size:2.8cqw;position:relative;z-index:1;height:1.15em;border-radius:.2em .2em 1.6em 1.6em/.2em .2em .85em .85em;background:linear-gradient(90deg,rgba(40,42,50,.5),rgba(255,255,255,.35) 1.5%,transparent 5%,transparent 95%,rgba(255,255,255,.35) 98.5%,rgba(40,42,50,.5)),linear-gradient(#F7F8FA,#D9DBE1 18%,#C5C8D0 55%,#9A9DA7 82%,#74767F)}
+.sh-base::before{content:"";position:absolute;left:50%;top:0;width:15%;height:.48em;transform:translateX(-50%);border-radius:0 0 .5em .5em;background:linear-gradient(90deg,#8E919B,#C9CBD3 12%,#C9CBD3 88%,#8E919B);box-shadow:inset 0 .06em .12em rgba(13,13,20,.35)}
+.sh-lap::after{content:"";position:absolute;z-index:-1;left:4%;right:4%;bottom:-3.2cqw;height:5cqw;border-radius:50%;background:rgba(13,13,20,.34);filter:blur(1.8cqw)}
+.sh-scr p,.sh-scr ul{margin:0;padding:0;list-style:none}
+.sh-scr b{display:block;color:#0D0D14}
+.sh-scr svg{flex:0 0 auto;width:1.3em;height:1.3em}
+
+/* Slides: shown in turn by js/svc-hero-slides.js */
+.sh-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.sh-slide.on{opacity:1;visibility:visible}
+img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
+
+/* CRM: the pipeline stages slide right and left while the menu and header stay put */
+.sh-pan{position:absolute;left:19.45%;right:0;top:34.75%;bottom:0;overflow:hidden;container-type:inline-size}
+.sh-pan img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;animation:sh-pan 22s linear infinite}
+@keyframes sh-pan{0%{transform:none;animation-timing-function:cubic-bezier(.25,.25,.7,1)}46%,52%{transform:translateX(calc(100cqw - 100%));animation-timing-function:cubic-bezier(.3,0,.7,1)}98%,to{transform:none}}
+
+/* Websites: each client site rests a moment, eases into a slow scroll, then the next one takes
+   over. .top is the site's own header, held in place so the company name is always in view.
+   .was keeps the last site where it stopped while it fades out. */
+.sh-long{container-type:size;overflow:hidden}
+.sh-long img{display:block;width:100%;height:auto}
+.sh-long .top{position:absolute;left:0;top:0;object-fit:cover;object-position:top}
+.sh-long.on .go,.sh-long.was .go{animation:sh-long 8s linear both}
+@keyframes sh-long{0%,9%{transform:none;animation-timing-function:cubic-bezier(.55,0,.75,.75)}to{transform:translateY(-55cqh)}}
+
+/* Real screenshots further down the page */
+.rs-shot{display:block;width:100%;height:auto}
+.ui-phone .rs-phone{padding-top:30px;background:#fff}
+
+/* Websites: the same client site on a laptop and a phone */
+.sh-duo{padding-bottom:5%}
+.sh-mini{position:absolute;z-index:2;right:1%;bottom:0;width:25%;aspect-ratio:9/18.5;container-type:inline-size}
+.sh-mini>div{position:absolute;inset:0;overflow:hidden;border:3.2cqw solid #050507;border-radius:17cqw;background:#fff;box-shadow:0 0 0 .6cqw #5C5E67,0 0 0 1.7cqw #C9CBD2,0 0 0 2.3cqw #7B7D86,0 1.2rem 2.6rem rgba(13,13,20,.34)}
+.sh-mini .sh-slide{top:13cqw;bottom:0}
+.sh-mini>div::after{content:"";position:absolute;left:50%;top:3.5cqw;width:30cqw;height:7.5cqw;transform:translateX(-50%);border-radius:4cqw;background:#050507}
+.sh-mini .sh-stat{top:3cqw;height:8.5cqw;padding:0 8cqw;font-size:5.6cqw}.sh-mini .sh-stat svg{width:16cqw;height:4cqw}
+
+@media (min-width:1241px){
+  .sh-wide>.wrap{grid-template-columns:minmax(0,1fr) 570px;gap:1.75rem;min-height:566px}
+  .sh-wide .sh-visual{justify-self:start;width:600px}
+}
+@media (max-width:860px){
+  .sh-wide>.wrap{min-height:0}
+  .sh-wide .sh-visual{width:100%;max-width:520px;margin:0 auto 2.6rem}
+}
+@media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 24px);margin-inline:-12px}}
+@media (prefers-reduced-motion:reduce){.sh-wide .sh-visual *{animation:none!important;transition:none}}
+
+/* Platform logos as iPhone app icons, starting at the top right corner of the phone or
+   laptop and running down its edge. The art is in assets/brand/apps/. */
+.sh-apps{position:absolute;z-index:3;display:flex;flex-direction:column;gap:14px;left:calc(50% + var(--pw)*.5 - 56px);top:-30px;width:92px}
+.sh-apps img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:22.5%;box-shadow:0 10px 24px rgba(13,13,20,.24),0 2px 5px rgba(13,13,20,.12)}
+.sh-apps.many{width:80px;left:calc(50% + var(--pw)*.5 - 46px)}
+.sh-lap .sh-apps{left:auto;right:.6cqw;top:-2.6cqw;width:14cqw;gap:1.9cqw}
+.sh-lap .sh-apps.many{left:auto;width:10.6cqw;right:1.4cqw}
+@media (max-width:860px){.sh-visual>.sh-apps{width:68px;top:-22px;gap:10px;left:calc(50% + var(--pw)*.5 - 42px)}.sh-visual>.sh-apps.many{width:58px;left:calc(50% + var(--pw)*.5 - 34px)}}
+/* SEO: a Google search on a phone, front left of the laptop. Types the search, then the results come in. */
+.sh-mini.sh-left{right:auto;left:-1%;width:22%}
+.sh-g{position:absolute;inset:15cqw 0 0;padding:4cqw 6cqw;text-align:left;font-family:Arial,system-ui,sans-serif}
+.sh-g>img{display:block;width:44cqw;height:auto;margin:2cqw auto 5cqw}
+.sh-gq{display:flex;align-items:center;gap:3cqw;height:16cqw;margin:0 0 7cqw;padding:0 5cqw;border-radius:8cqw;background:#fff;box-shadow:0 1cqw 4cqw rgba(13,13,20,.2);color:#202124;font-size:7.4cqw;line-height:1;white-space:nowrap}
+.sh-gq svg{flex:0 0 auto;width:7.5cqw;height:7.5cqw;color:#5F6368}
+.sh-gq span{overflow:hidden;width:15ch;max-width:100%;animation:shType 9s steps(15,end) infinite}
+.sh-gr{animation:shFind 9s ease infinite}
+.sh-gr>div{padding:4cqw 1cqw 5cqw;border-top:1px solid #E4E6EB}
+.sh-gr .one{margin:0 -2cqw 2cqw;padding:5cqw;border:0;border-radius:5cqw;background:#EEF5FF}
+.sh-gr small{display:block;color:#4D5156;font-size:5.6cqw;line-height:1.3}
+.sh-gr b{display:block;margin:1cqw 0;color:#1A0DAB;font-size:9cqw;font-weight:400;line-height:1.2;white-space:nowrap}
+.sh-gr em{display:block;margin-bottom:3cqw;color:#FBBC04;font-size:6.2cqw;font-style:normal;line-height:1.2}.sh-gr u{color:#4D5156;text-decoration:none}
+.sh-gr i{display:block;height:3cqw;margin-top:2.6cqw;border-radius:2cqw;background:#DDE0E6}.sh-gr i:last-child{width:68%}.sh-gr>div:not(.one) i:first-child{width:52%;height:4.2cqw;background:#C6D3F0}
+@keyframes shType{0%,4%{width:0}22%,100%{width:15ch}}
+@keyframes shFind{0%,24%{opacity:0;transform:translateY(5cqw)}30%,96%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sh-gq span,.sh-gr{animation:none}}

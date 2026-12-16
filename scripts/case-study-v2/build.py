@@ -192,8 +192,8 @@ def build(spec):
         f0 = s.index('<section class="band svc-final">'); f1 = s.index('</section>', f0) + len('</section>')
         final = s[f0:f1]
         if 'tel:+17053021097' not in final:
-            final = re.sub(r'(<button class="btn ghost" type="button" data-open-quiz>[^<]*</button>)',
-                           r'\1<a class="btn ghost" href="tel:+17053021097">Call 705-302-1097</a>', final, count=1)
+            final = re.sub(r'(<a class="cta-big tb solid" href="/book/">.*?</a>)',
+                           r'\1<a class="cta-sub" href="tel:+17053021097">Call 705-302-1097</a>', final, count=1, flags=re.S)
             s = s[:f0] + final + s[f1:]
     s = re.sub(r'<section class="csx-us">.*?</section><section class="band tight logo-band">.*?</section>', '', s, flags=re.S)
     f0 = s.index('<section class="band svc-final">'); f1 = s.index('</section>', f0) + len('</section>')
