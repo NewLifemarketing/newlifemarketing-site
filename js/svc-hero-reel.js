@@ -1,14 +1,13 @@
 /* Video hero visual (Meta Ads, Social Media, Creative Production): plays three real
-   client clips in turn, each with its own card (the video production one is a laptop with no
-   card). data-sh-reel picks the set. Decorative only. With no JS or reduced motion it stays on the first ad's still frame. */
+   client clips in turn, each with its own card. data-sh-reel picks the set. Decorative only. With no JS or reduced motion it stays on the first ad's still frame. */
 (function () {
   "use strict";
   var root = document.querySelector("[data-sh-reel]");
   if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var phone = root.querySelector(".sh-reel"), video = root.querySelector("video"),
-      post = root.querySelector(".sh-post"), logo = post && post.querySelector("img"),
-      name = post && post.querySelector("b"), go = post && post.querySelector(".sh-go");
-  /* file, name, button (file only where there is no card) */
+      post = root.querySelector(".sh-post"), logo = post.querySelector("img"),
+      name = post.querySelector("b"), go = post.querySelector(".sh-go");
+  /* file, name, button (no button = the card keeps the NewLife logo) */
   var sets = {
     meta: [
       ["aarons", "Aaron\u2019s", "Send message"],
@@ -20,7 +19,11 @@
       ["social-ja", "J&A Contracting", "Follow"],
       ["social-aarons", "Aaron\u2019s", "Follow"]
     ],
-    film: [["film-dmt"], ["film-aarons"], ["film-cotr"]]
+    film: [
+      ["film-tmc", "Taylor Made Construction"],
+      ["film-jb", "JB Enterprises"],
+      ["film-dmt", "DMT Building Group"]
+    ]
   };
   var ads = sets[root.getAttribute("data-sh-reel")] || sets.meta;
   var n = 0, visible = true;
@@ -33,17 +36,13 @@
     var a = ads[n];
     video.poster = "/assets/ads/hero/" + a[0] + ".jpg";
     video.src = "/assets/ads/hero/" + a[0] + ".mp4";
-    if (post) {
-      logo.src = "/assets/ads/hero/" + a[0] + "-logo.png?v=2";
-      name.textContent = a[1]; go.textContent = a[2];
-      post.classList.remove("out");
-    }
-    root.setAttribute("data-n", n);
-    phone.classList.remove("out");
+    name.textContent = a[1];
+    if (a[2]) { logo.src = "/assets/ads/hero/" + a[0] + "-logo.png?v=2"; go.textContent = a[2]; }
+    phone.classList.remove("out"); post.classList.remove("out");
     play();
   }
   video.addEventListener("ended", function () {
-    phone.classList.add("out"); if (post) post.classList.add("out");
+    phone.classList.add("out"); post.classList.add("out");
     n = (n + 1) % ads.length;
     setTimeout(show, 320);
   });
