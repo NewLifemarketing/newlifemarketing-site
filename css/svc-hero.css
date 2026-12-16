@@ -13,14 +13,14 @@
 .sh-rating{justify-content:flex-start;margin:0 0 1rem}
 
 /* Phone: runs off the bottom edge of the hero. .sh-edge is the metal body behind it,
-   with the side buttons; .sh-stat is the clock and battery row. */
+   with the side buttons. */
 .sh-edge{position:absolute;left:50%;top:-4px;width:calc(var(--pw) + 8px);height:648px;transform:translateX(-50%);border-radius:calc(var(--pr) + 4px);background:linear-gradient(90deg,#4B4D55,#D4D6DC 1%,#8B8D96 2.2%,#5C5E67 50%,#8B8D96 97.8%,#D4D6DC 99%,#4B4D55)}
 .sh-edge::before,.sh-edge::after{content:"";position:absolute;width:4px;background:linear-gradient(90deg,#8B8D96,#4B4D55)}
 .sh-edge::before{left:-3px;top:148px;height:46px;border-radius:2px 0 0 2px;box-shadow:0 58px 0 #6B6D76,0 -48px 0 -1px #6B6D76}
 .sh-edge::after{right:-3px;top:170px;height:76px;border-radius:0 2px 2px 0}
-.sh-stat{position:absolute;z-index:2;left:0;right:0;top:13px;display:flex;align-items:center;justify-content:space-between;height:23px;padding:0 9%;color:#0D0D14;font-size:.82rem;font-weight:600}
-.sh-stat svg{width:52px;height:12px}
-.sh-reel .sh-stat{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+
+
+
 .sh-reel::after{content:"";position:absolute;z-index:1;inset:0 0 auto;height:74px;background:linear-gradient(rgba(5,5,7,.5),transparent)}
 .sh-visual{--pw:310px;--pr:46px;position:relative;align-self:end;justify-self:center;width:min(100%,430px);height:450px;margin-top:44px}
 .sh-phone{position:absolute;left:50%;top:0;width:var(--pw);height:640px;transform:translateX(-50%);background:#F1F2F5;border:9px solid #050507;border-radius:var(--pr);box-shadow:0 30px 70px rgba(13,13,20,.24);padding:52px 16px 0}
@@ -61,7 +61,7 @@
   .sh-edge{height:808px}
   .sh-edge::before{top:176px;height:58px;box-shadow:0 72px 0 #6B6D76,0 -58px 0 -1px #6B6D76}
   .sh-edge::after{top:200px;height:96px}
-  .sh-stat{top:15px;height:26px;font-size:1.02rem}.sh-stat svg{width:65px;height:15px}
+  
   .sh-phone::before{top:15px;width:104px;height:26px}
   .sh-search{height:54px;border-radius:27px;padding:0 1.25rem;font-size:1.1rem}
   .sh-search svg{width:21px;height:21px}
@@ -107,25 +107,25 @@
 .sh-phone.sh-reel::before{z-index:1}
 .sh-reel video{display:block;width:100%;height:442px;object-fit:cover;transition:opacity .3s}
 .sh-reel.out video{opacity:0}
-.sh-post{position:absolute;left:0;right:0;top:350px;display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:22px;background:#fff;color:#5A5A67;box-shadow:0 22px 54px rgba(13,13,20,.26),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
-.sh-post.out{opacity:0;transform:translateY(12px)}
-.sh-ava{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #E2E3E9;overflow:hidden}
-.sh-ava img{width:100%;height:100%;object-fit:cover}
-.sh-post p{flex:1;min-width:0;margin:0;font-size:.82rem;line-height:1.35}
-.sh-post b{display:block;font-size:1rem;color:#0D0D14}
-.sh-go{flex:0 0 auto;padding:.6rem 1rem;border-radius:20px;background:#0D0D14;color:#fff;font-size:.85rem;font-weight:600;white-space:nowrap}
+
+
+
+
+
+
+
 @media (min-width:1241px){
-  .sh-post{top:370px;gap:1rem;padding:1.15rem 1.35rem;border-radius:28px}
-  .sh-ava{width:58px;height:58px}.sh-reel video{height:482px}
-  .sh-post p{font-size:.95rem}.sh-post b{font-size:1.25rem}
-  .sh-go{padding:.75rem 1.3rem;border-radius:24px;font-size:1rem}
+  
+  .sh-reel video{height:482px}
+  
+  
 }
 @media (max-width:860px){
-  .sh-post{top:306px;gap:.6rem;padding:.75rem .8rem}
-  .sh-post b{font-size:.9rem;white-space:nowrap}.sh-go{padding:.5rem .8rem;font-size:.8rem}
+  
+  
   .sh-reel video{height:392px}
 }
-@media (prefers-reduced-motion:reduce){.sh-post,.sh-reel video{transition:none}}
+@media (prefers-reduced-motion:reduce){.sh-reel video,.ig-feed{transition:none}}
 
 /* Feed-post version of the phone (LinkedIn ads). Driven by js/svc-hero-feed.js */
 .sh-to{color:#6C6C7A;white-space:nowrap}
@@ -134,8 +134,8 @@
 .sh-feed p{margin:0}
 .sh-feed-top{display:flex;align-items:center;gap:.7rem;font-size:.82rem;line-height:1.35;color:#5A5A67}
 .sh-feed-top b{display:block;font-size:1rem;color:#0D0D14}
-.sh-feed .sh-ava{width:42px;height:42px;border-radius:10px}
-.sh-feed .sh-ava img{width:34px;height:34px;object-fit:contain}
+.sh-feed 
+.sh-feed 
 .sh-feed .sh-feed-text{margin:.65rem 0 .75rem;font-size:.95rem;line-height:1.4;min-height:2.8em}
 .sh-feed-img{display:block;width:100%;height:140px;object-fit:cover;border-radius:12px}
 .sh-feed-end{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.75rem;font-size:.85rem;color:#5A5A67}
@@ -202,7 +202,7 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 .sh-mini>div{position:absolute;inset:0;overflow:hidden;border:3.2cqw solid #050507;border-radius:17cqw;background:#fff;box-shadow:0 0 0 .6cqw #5C5E67,0 0 0 1.7cqw #C9CBD2,0 0 0 2.3cqw #7B7D86,0 1.2rem 2.6rem rgba(13,13,20,.34)}
 .sh-mini .sh-slide{top:13cqw;bottom:0}
 .sh-mini>div::after{content:"";position:absolute;left:50%;top:3.5cqw;width:30cqw;height:7.5cqw;transform:translateX(-50%);border-radius:4cqw;background:#050507}
-.sh-mini .sh-stat{top:3cqw;height:8.5cqw;padding:0 8cqw;font-size:5.6cqw}.sh-mini .sh-stat svg{width:16cqw;height:4cqw}
+
 
 @media (min-width:1241px){
   .sh-wide>.wrap{grid-template-columns:minmax(0,1fr) 570px;gap:1.75rem;min-height:566px}
@@ -227,16 +227,35 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 .sh-mini.sh-left{right:auto;left:-1%;width:22%}
 .sh-g{position:absolute;inset:15cqw 0 0;padding:4cqw 6cqw;text-align:left;font-family:Arial,system-ui,sans-serif}
 .sh-g>img{display:block;width:44cqw;height:auto;margin:2cqw auto 5cqw}
-.sh-gq{display:flex;align-items:center;gap:3cqw;height:16cqw;margin:0 0 7cqw;padding:0 5cqw;border-radius:8cqw;background:#fff;box-shadow:0 1cqw 4cqw rgba(13,13,20,.2);color:#202124;font-size:7.4cqw;line-height:1;white-space:nowrap}
+.sh-gq{display:flex;align-items:center;gap:3cqw;height:16cqw;margin:0 0 7cqw;padding:0 5cqw;border-radius:8cqw;background:#fff;box-shadow:0 1cqw 4cqw rgba(13,13,20,.2);color:#202124;font-size:6.5cqw;line-height:1;white-space:nowrap}
 .sh-gq svg{flex:0 0 auto;width:7.5cqw;height:7.5cqw;color:#5F6368}
-.sh-gq span{overflow:hidden;width:15ch;max-width:100%;animation:shType 9s steps(15,end) infinite}
-.sh-gr{animation:shFind 9s ease infinite}
+.sh-gq .sh-caret{height:9cqw;margin-left:-2cqw}
+.sh-gr{transition:opacity .35s ease,transform .35s ease}.sh-gr.wait{opacity:0;transform:translateY(5cqw)}
 .sh-gr>div{padding:4cqw 1cqw 5cqw;border-top:1px solid #E4E6EB}
 .sh-gr .one{margin:0 -2cqw 2cqw;padding:5cqw;border:0;border-radius:5cqw;background:#EEF5FF}
 .sh-gr small{display:block;color:#4D5156;font-size:5.6cqw;line-height:1.3}
 .sh-gr b{display:block;margin:1cqw 0;color:#1A0DAB;font-size:9cqw;font-weight:400;line-height:1.2;white-space:nowrap}
 .sh-gr em{display:block;margin-bottom:3cqw;color:#FBBC04;font-size:6.2cqw;font-style:normal;line-height:1.2}.sh-gr u{color:#4D5156;text-decoration:none}
 .sh-gr i{display:block;height:3cqw;margin-top:2.6cqw;border-radius:2cqw;background:#DDE0E6}.sh-gr i:last-child{width:68%}.sh-gr>div:not(.one) i:first-child{width:52%;height:4.2cqw;background:#C6D3F0}
-@keyframes shType{0%,4%{width:0}22%,100%{width:15ch}}
-@keyframes shFind{0%,24%{opacity:0;transform:translateY(5cqw)}30%,96%{opacity:1;transform:none}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.sh-gq span,.sh-gr{animation:none}}
+/* Search Console zoomed out a touch, so the app icons sit over a plain border and not the chart. */
+.sh-scr .sh-fit{left:5.5%;top:5.5%;width:89%;height:auto;clip-path:inset(0 0 3.2% 0 round 0 0 .5cqw .5cqw)}
+/* Social Media and Meta Ads: the phone is the Instagram Reels feed, and swipes to the next video. */
+.ig-top{position:absolute;z-index:3;left:1rem;top:44px;margin:0;color:#fff;font-size:1.25rem;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.ig-feed{position:relative;transition:transform .38s cubic-bezier(.3,.7,.3,1);color:#fff;font-size:.8rem;line-height:1.35;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.ig-feed::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:52%;background:linear-gradient(transparent,rgba(5,5,7,.72))}
+.ig-feed.up{transform:translateY(-100%)}.ig-feed.below{transform:translateY(100%);transition:none}
+.ig-acts{position:absolute;z-index:2;right:.7rem;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:15px}
+.ig-acts svg{width:25px;height:25px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.ig-disc{width:25px;height:25px;border:2px solid #fff;border-radius:6px;background:#fff;object-fit:contain}
+.ig-info{position:absolute;z-index:2;left:1rem;right:3.4rem;bottom:16px}
+.ig-info p{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ig-who{display:flex;align-items:center;gap:.55rem;margin-bottom:.55rem}
+.ig-who img{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain}
+.ig-who>span:nth-child(2){min-width:0}.ig-who b{display:block;font-size:.88rem;white-space:nowrap}.ig-sub{font-size:.76rem;opacity:.92}
+.ig-follow{flex:0 0 auto;padding:.22rem .6rem;border:1px solid rgba(255,255,255,.85);border-radius:8px;font-size:.76rem;font-weight:600}
+.ig-cta{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;padding:.6rem .8rem;border-radius:9px;background:#fff;color:#0D0D14;font-size:.86rem;font-weight:600;text-shadow:none}.ig-cta svg{width:16px;height:16px}
+@media (min-width:1200px){.ig-top{left:1.3rem;top:50px;font-size:1.5rem}.ig-feed{font-size:.92rem}.ig-acts{right:.95rem;gap:18px}.ig-acts svg,.ig-disc{width:29px;height:29px}.ig-info{left:1.2rem;right:4.2rem}.ig-who img{width:42px;height:42px}.ig-who b{font-size:1.02rem}.ig-sub{font-size:.84rem}.ig-follow{font-size:.84rem}.ig-cta{font-size:.98rem}}
+@media (max-width:860px){.ig-top{top:40px}.ig-acts{gap:12px}.ig-acts svg,.ig-disc{width:23px;height:23px}.ig-who b{font-size:.82rem}}
+.ig-who b{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:1199px){.ig-who{gap:.4rem}.ig-who img{width:30px;height:30px}.ig-who b{font-size:.78rem;letter-spacing:-.01em}.ig-follow{padding:.15rem .45rem;font-size:.7rem}.ig-info{right:3rem}}
+@media (max-width:860px){.ig-info{left:.8rem;right:2.7rem}.ig-who img{width:26px;height:26px}.ig-who b{font-size:.69rem}.ig-follow{padding:.12rem .38rem;font-size:.66rem}}
