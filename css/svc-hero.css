@@ -2,7 +2,7 @@
    other service pages: keep .sh, swap what is inside .sh-visual.
    Colour rule: bright blue (--blue) is for the booking CTA only. Everything else
    here stays neutral, on the normal light page background. */
-.sh{position:relative;overflow:hidden;border-bottom:1px solid #E4E7EC;color:#0D0D14}
+.sh{position:relative;overflow:hidden;overflow:clip;border-bottom:1px solid #E4E7EC;color:#0D0D14}
 .sh>.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
 .sh-copy{max-width:35rem;padding-block:clamp(3rem,5.5vw,5rem)}
 .sh .hero-title{color:#0D0D14;font-size:clamp(2.5rem,5.1vw,4.4rem);line-height:1;margin-bottom:.42em}
@@ -86,3 +86,32 @@
 @media (prefers-reduced-motion:reduce){
   .sh-caret{animation:none}.sh-ad,.sh-call{transition:none}
 }
+
+/* Video-ad version of the phone (Meta ads): a real ad plays full screen, with the
+   sponsored card sitting across it. Driven by js/svc-hero-reel.js */
+.sh-phone.sh-reel{padding:0;overflow:hidden;background:#0D0D14}
+.sh-phone.sh-reel::before{z-index:1}
+.sh-reel video{display:block;width:100%;height:442px;object-fit:cover;transition:opacity .3s}
+.sh-reel.out video{opacity:0}
+.sh-post{position:absolute;left:0;right:0;top:296px;display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-radius:22px;background:#fff;color:#5A5A67;box-shadow:0 22px 54px rgba(13,13,20,.26),0 0 0 1px rgba(13,13,20,.05);transition:opacity .3s,transform .3s}
+.sh-post.out{opacity:0;transform:translateY(12px)}
+.sh-ava{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #E2E3E9;overflow:hidden}
+.sh-ava img{width:100%;height:100%;object-fit:cover}
+.sh-post p{flex:1;min-width:0;margin:0;font-size:.82rem;line-height:1.35}
+.sh-post b{display:block;font-size:1rem;color:#0D0D14}
+.sh-go{flex:0 0 auto;padding:.6rem 1rem;border-radius:20px;background:#0D0D14;color:#fff;font-size:.85rem;font-weight:600;white-space:nowrap}
+[data-sh-reel] .sh-call{top:382px}
+@media (min-width:1241px){
+  .sh-post{top:308px;gap:1rem;padding:1.15rem 1.35rem;border-radius:28px}
+  .sh-ava{width:58px;height:58px}.sh-reel video{height:482px}
+  .sh-post p{font-size:.95rem}.sh-post b{font-size:1.25rem}
+  .sh-go{padding:.75rem 1.3rem;border-radius:24px;font-size:1rem}
+  [data-sh-reel] .sh-call{top:414px}
+}
+@media (max-width:860px){
+  .sh-post{top:248px;gap:.6rem;padding:.75rem .8rem}
+  .sh-post b{font-size:.9rem;white-space:nowrap}.sh-go{padding:.5rem .8rem;font-size:.8rem}
+  [data-sh-reel] .sh-call{top:332px}
+  .sh-reel video{height:392px}
+}
+@media (prefers-reduced-motion:reduce){.sh-post,.sh-reel video{transition:none}}
