@@ -223,3 +223,20 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 .sh-lap .sh-apps{left:auto;right:.6cqw;top:-2.6cqw;width:14cqw;gap:1.9cqw}
 .sh-lap .sh-apps.many{left:auto;width:10.6cqw;right:1.4cqw}
 @media (max-width:860px){.sh-visual>.sh-apps{width:68px;top:-22px;gap:10px;left:calc(50% + var(--pw)*.5 - 42px)}.sh-visual>.sh-apps.many{width:58px;left:calc(50% + var(--pw)*.5 - 34px)}}
+/* SEO: a Google search on a phone, front left of the laptop. Types the search, then the results come in. */
+.sh-mini.sh-left{right:auto;left:-1%;width:22%}
+.sh-g{position:absolute;inset:15cqw 0 0;padding:4cqw 6cqw;text-align:left;font-family:Arial,system-ui,sans-serif}
+.sh-g>img{display:block;width:44cqw;height:auto;margin:2cqw auto 5cqw}
+.sh-gq{display:flex;align-items:center;gap:3cqw;height:16cqw;margin:0 0 7cqw;padding:0 5cqw;border-radius:8cqw;background:#fff;box-shadow:0 1cqw 4cqw rgba(13,13,20,.2);color:#202124;font-size:7.4cqw;line-height:1;white-space:nowrap}
+.sh-gq svg{flex:0 0 auto;width:7.5cqw;height:7.5cqw;color:#5F6368}
+.sh-gq span{overflow:hidden;width:15ch;max-width:100%;animation:shType 9s steps(15,end) infinite}
+.sh-gr{animation:shFind 9s ease infinite}
+.sh-gr>div{padding:4cqw 1cqw 5cqw;border-top:1px solid #E4E6EB}
+.sh-gr .one{margin:0 -2cqw 2cqw;padding:5cqw;border:0;border-radius:5cqw;background:#EEF5FF}
+.sh-gr small{display:block;color:#4D5156;font-size:5.6cqw;line-height:1.3}
+.sh-gr b{display:block;margin:1cqw 0;color:#1A0DAB;font-size:9cqw;font-weight:400;line-height:1.2;white-space:nowrap}
+.sh-gr em{display:block;margin-bottom:3cqw;color:#FBBC04;font-size:6.2cqw;font-style:normal;line-height:1.2}.sh-gr u{color:#4D5156;text-decoration:none}
+.sh-gr i{display:block;height:3cqw;margin-top:2.6cqw;border-radius:2cqw;background:#DDE0E6}.sh-gr i:last-child{width:68%}.sh-gr>div:not(.one) i:first-child{width:52%;height:4.2cqw;background:#C6D3F0}
+@keyframes shType{0%,4%{width:0}22%,100%{width:15ch}}
+@keyframes shFind{0%,24%{opacity:0;transform:translateY(5cqw)}30%,96%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sh-gq span,.sh-gr{animation:none}}
