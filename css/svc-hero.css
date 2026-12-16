@@ -4,13 +4,13 @@
    here stays neutral, on the normal light page background. */
 .sh{position:relative;overflow:hidden;overflow:clip;border-bottom:1px solid #E4E7EC;color:#0D0D14}
 .sh>.wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
-.sh-copy{max-width:35rem;padding-block:clamp(3rem,5.5vw,5rem)}
+.sh-copy{max-width:35rem;padding-block:clamp(2.25rem,4.1vw,3rem)}
 .sh .hero-title{color:#0D0D14;font-size:clamp(2.1rem,5vw,3.85rem);line-height:1.04;margin-bottom:1.35rem}
 .sh .lead{color:#4B4B57;max-width:35rem;margin:0 0 2rem}
 /* The button is the shared .cta-big.tb.solid, same as every other booking button */
 .sh-ctas{display:flex;justify-content:flex-start}
-/* Rating under the client logos */
-.sh-rating{margin:1.6rem 0 0}
+/* Google rating, above the headline */
+.sh-rating{justify-content:flex-start;margin:0 0 1rem}
 
 /* Phone: runs off the bottom edge of the hero. .sh-edge is the metal body behind it,
    with the side buttons; .sh-stat is the clock and battery row. */
@@ -77,6 +77,7 @@
 }
 
 @media (max-width:860px){
+  .sh-rating{justify-content:center}
   .sh>.wrap{grid-template-columns:minmax(0,1fr);gap:0}
   .sh-copy{max-width:none;padding-block:1.6rem 2.4rem;text-align:center}
   .sh-ctas{justify-content:center}
@@ -177,53 +178,14 @@
 .sh-slide.on{opacity:1;visibility:visible}
 img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 
-/* Top bar of the app on screen */
-.sh-bar{display:flex;align-items:center;gap:.7em;height:3.7em;padding:0 1.2em;background:#fff;border-bottom:1px solid #E4E6EC}
-.sh-bar b{font-size:1.12em}
-.sh-tile{flex:0 0 auto;display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:.6em;background:#0D0D14;color:#fff}
+/* CRM: the pipeline stages slide right and left while the menu and header stay put */
+.sh-pan{position:absolute;left:19.45%;right:0;top:34.75%;bottom:0;overflow:hidden;container-type:inline-size}
+.sh-pan img{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;animation:sh-pan 24s ease-in-out infinite}
+@keyframes sh-pan{0%,6%{transform:none}46%,56%{transform:translateX(calc(100cqw - 100%))}96%,to{transform:none}}
 
-/* SEO: one listing climbs from fourth to first */
-.sh-find{display:flex;align-items:center;gap:.6em;height:2.7em;margin:1.1em 1.4em 0;padding:0 1.1em;border-radius:1.4em;background:#fff;box-shadow:0 .1em .7em rgba(13,13,20,.13);color:#202027}
-.sh-find span{font-size:1.1em}
-.sh-scr .sh-rank{--h:3.6em;margin:.6em 1.4em 0;counter-reset:r}
-.sh-rank li{position:relative;display:flex;align-items:center;height:var(--h);margin:0;padding:0 0 0 2em;counter-increment:r}
-.sh-rank li::before{content:counter(r);position:absolute;left:.4em;font-weight:700;color:#8A8B98}
-.sh-rank li>div{flex:1;display:grid;gap:.5em;padding:.5em .9em;border-radius:.8em}
-.sh-rank i{display:block;height:.55em;width:42%;border-radius:.3em;background:#CDD0D9}
-.sh-rank i+i{width:80%;background:#E1E3EA}
-.sh-rank .you>div{gap:0;background:#fff;box-shadow:0 .3em 1.2em rgba(13,13,20,.12);font-size:.88em}
-.sh-rank .you b{font-size:1.35em;color:#1A0DAB}
-.sh-slide.on .sh-rank li>div{animation:sh-down 1.1s .9s cubic-bezier(.6,0,.2,1) both}
-.sh-slide.on .sh-rank .you>div{position:relative;z-index:1;animation-name:sh-up}
-@keyframes sh-down{from{transform:translateY(calc(var(--h) * -1))}}
-@keyframes sh-up{from{transform:translateY(calc(var(--h) * 3 / .88))}}
-
-/* Software: a short list beside a simple picture */
-.sh-ui{display:grid;grid-template-columns:1.1fr .9fr;gap:1em;height:calc(100% - 3.7em);padding:1.1em}
-.sh-list{display:grid;gap:.7em;align-content:stretch}
-.sh-list li{display:flex;align-items:center;gap:.8em;margin:0;padding:.5em .9em;border-radius:.8em;background:#fff;font-size:.92em}
-.sh-list b{font-size:1.15em}
-.sh-list svg{color:#0D0D14}
-.sh-fig{display:flex;align-items:flex-end;gap:.7em;padding:1.1em;border-radius:.8em;background:#fff}
-.sh-fig i{flex:1;border-radius:.35em .35em 0 0;background:#D5D8E1;transform-origin:bottom}
-.sh-fig i:last-child{background:#0D0D14}
-.sh-fig.rows{flex-direction:column;align-items:flex-start;justify-content:space-evenly}
-.sh-fig.rows i{flex:0 0 auto;height:1.1em;border-radius:.4em;background:#D5D8E1;transform-origin:left}
-.sh-fig.rows i:first-child{background:#0D0D14}
-.sh-slide.on .sh-list li{animation:sh-in .4s .2s both}
-.sh-slide.on .sh-list li:nth-child(2){animation-delay:.45s}
-.sh-slide.on .sh-list li:nth-child(3){animation-delay:.7s}
-.sh-slide.on .sh-fig i{animation:sh-grow 1s .3s cubic-bezier(.3,0,.2,1) both}
-.sh-slide.on .sh-fig.rows i{animation-name:sh-wide}
-@keyframes sh-in{from{opacity:0;transform:translateY(.6em)}}
-@keyframes sh-grow{from{transform:scaleY(.1)}}
-@keyframes sh-wide{from{transform:scaleX(.1)}}
-
-/* All in one: the four tools */
-.sh-scr .sh-tools{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:.9em;height:calc(100% - 3.7em);padding:1.1em}
-.sh-tools li{display:flex;align-items:center;gap:.8em;margin:0;padding:.6em .9em;border-radius:.9em;background:#fff;box-shadow:0 .2em .8em rgba(13,13,20,.06)}
-.sh-tools img{flex:0 0 auto;width:2.2em;height:2.2em;object-fit:contain}
-.sh-tools b{font-size:1.1em}
+/* Real screenshots further down the page */
+.rs-shot{display:block;width:100%;height:auto}
+.ui-phone .rs-phone{padding-top:30px;background:#fff}
 
 /* Websites: the same client site on a laptop and a phone */
 .sh-duo{padding-bottom:5%}
