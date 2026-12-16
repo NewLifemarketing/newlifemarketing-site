@@ -1,0 +1,67 @@
+name: Rebuild sitemaps
+
+# Keeps sitemap.xml and /sitemap/ listing exactly the pages on disk.
+#
+# This replaces sitemap-guard.yml, which checked instead of doing and could
+# not even do that. It ran on pull_request, and the blog pipeline squash-merges
+# a blog PR about 40 seconds after opening it, so the run was created, the
+# branch deleted underneath it, and it died with zero jobs. Seven runs on
+# blog/* branches, seven failures, not one of which executed a step. A red X
+# every morning that meant nothing, next to a check that never checked.
+#
+# Triggers:
+#   push to main    a page added or deleted by hand
+#   workflow_run    auto-publish merges blog PRs with GITHUB_TOKEN, and a
+#                   GITHUB_TOKEN push does NOT fire `push` workflows, so listen
+#                   for auto-publish finishing instead. This is what makes the
+#                   blog case work at all.
+#   schedule        daily safety net, so anything missed is live within a day
+#
+# main only, never on a blog/* PR: a blog branch is cut from an older main, so
+# rebuilding the list there would drop every page added to main since.
+
+on:
+  push:
+    branches: [main]
+    paths: ["**.html"]
+  workflow_run:
+    workflows: [auto-publish]
+    types: [completed]
+  schedule:
+    - cron: "40 9 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: sitemaps
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Rebuild both sitemaps from the pages on disk
+        run: node scripts/build-sitemaps.mjs
+      - name: Commit if anything changed
+        run: |
+          if [ -n "$(git status --porcelain sitemap.xml sitemap/index.html)" ]; then
+            git config user.name  "newlife-bot"
+            git config user.email "bot@newlifemarketing.ca"
+            git add sitemap.xml sitemap/index.html
+            git commit -m "Rebuild sitemaps"
+            # tracking-guard's install job also pushes to main on an HTML push
+            git pull --rebase --autostash origin main
+            git push
+          else
+            echo "Both sitemaps already list every page."
+          fi
+        # Loop-safe: pushed with GITHUB_TOKEN, which cannot trigger this
+        # workflow's own `push` trigger again.
