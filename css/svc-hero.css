@@ -141,3 +141,121 @@
 /* Copy blocks that used to sit beside a "video coming soon" box */
 .svc-mod-unwrapped{margin-top:2rem}
 @media (max-width:860px){[data-sh-feed] .sh-search{font-size:.84rem;gap:.45rem}}
+
+/* Laptop version (SEO, video, websites, CRM, software). The section also has .sh-wide.
+   Everything inside the screen is sized in em, and 1em follows the laptop's width, so
+   the same screen works at every size. */
+.sh-wide .sh-visual{align-self:center;width:100%;height:auto;margin-top:0}
+.sh-lap{container-type:inline-size;width:100%}
+.sh-lid{font-size:2.86cqw;position:relative;width:92%;margin:0 auto;border:.7em solid #0D0D14;border-bottom-width:.9em;border-radius:1.5em 1.5em 0 0;background:#0D0D14;box-shadow:0 1.8em 4em rgba(13,13,20,.22)}
+.sh-scr{position:relative;aspect-ratio:8/5;overflow:hidden;border-radius:.7em .7em 0 0;background:#F4F5F8;color:#5A5A67;line-height:1.3;text-align:left}
+.sh-base{font-size:2.86cqw;position:relative;height:1.15em;border-radius:.15em .15em 1.1em 1.1em;background:linear-gradient(#E3E5EB,#B9BCC7)}
+.sh-base::before{content:"";position:absolute;left:50%;top:0;width:7em;height:.45em;transform:translateX(-50%);border-radius:0 0 .5em .5em;background:#A3A7B4}
+.sh-scr p,.sh-scr ul{margin:0;padding:0;list-style:none}
+.sh-scr b{display:block;color:#0D0D14}
+.sh-scr svg{flex:0 0 auto;width:1.3em;height:1.3em}
+
+/* Slides: shown in turn by js/svc-hero-slides.js */
+.sh-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.sh-slide.on{opacity:1;visibility:visible}
+img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
+
+/* Top bar of the app on screen */
+.sh-bar{display:flex;align-items:center;gap:.7em;height:3.7em;padding:0 1.2em;background:#fff;border-bottom:1px solid #E4E6EC}
+.sh-bar b{font-size:1.12em}
+.sh-tile{flex:0 0 auto;display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:.6em;background:#0D0D14;color:#fff}
+
+/* SEO: one listing climbs from fourth to first */
+.sh-find{display:flex;align-items:center;gap:.6em;height:2.7em;margin:1.1em 1.4em 0;padding:0 1.1em;border-radius:1.4em;background:#fff;box-shadow:0 .1em .7em rgba(13,13,20,.13);color:#202027}
+.sh-find span{font-size:1.1em}
+.sh-scr .sh-rank{--h:3.6em;margin:.6em 1.4em 0;counter-reset:r}
+.sh-rank li{position:relative;display:flex;align-items:center;height:var(--h);margin:0;padding:0 0 0 2em;counter-increment:r}
+.sh-rank li::before{content:counter(r);position:absolute;left:.4em;font-weight:700;color:#8A8B98}
+.sh-rank li>div{flex:1;display:grid;gap:.5em;padding:.5em .9em;border-radius:.8em}
+.sh-rank i{display:block;height:.55em;width:42%;border-radius:.3em;background:#CDD0D9}
+.sh-rank i+i{width:80%;background:#E1E3EA}
+.sh-rank .you>div{gap:0;background:#fff;box-shadow:0 .3em 1.2em rgba(13,13,20,.12);font-size:.88em}
+.sh-rank .you b{font-size:1.35em;color:#1A0DAB}
+.sh-slide.on .sh-rank li>div{animation:sh-down 1.1s .9s cubic-bezier(.6,0,.2,1) both}
+.sh-slide.on .sh-rank .you>div{position:relative;z-index:1;animation-name:sh-up}
+@keyframes sh-down{from{transform:translateY(calc(var(--h) * -1))}}
+@keyframes sh-up{from{transform:translateY(calc(var(--h) * 3 / .88))}}
+
+/* CRM: one lead moves across the board until it is booked */
+.sh-board{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;height:calc(100% - 3.7em);padding:.9em 1em 0}
+.sh-col{padding:.7em .6em;border-radius:.8em .8em 0 0;background:#E9EBF0}
+.sh-col>b{margin:0 0 .6em .2em;font-size:1em}
+.sh-job{margin-bottom:.6em;padding:.65em .75em;border-radius:.65em;background:#fff;font-size:.88em}
+.sh-job b{font-size:1.12em}
+.sh-gap{height:4.3em}
+.sh-lead{position:absolute;left:1.6em;top:3.4em;width:calc((100% - 3.6em) / 3 - 1.2em);height:4.3em;padding:.65em .8em;border-radius:.65em;background:#0D0D14;color:#fff;box-shadow:0 .8em 1.8em rgba(13,13,20,.3);animation:sh-move 9s infinite both}
+.sh-lead b{font-size:1.02em;color:#fff}
+.sh-lead span{position:absolute;left:.95em;bottom:.8em;font-size:.86em;white-space:nowrap;opacity:0;animation:sh-s1 9s infinite both}
+.sh-lead span+span{animation-name:sh-s2}
+.sh-lead span+span+span{font-weight:700;color:#7BE3A2;animation-name:sh-s3}
+/* one column over = its own width + the gaps around it */
+@keyframes sh-move{0%,22%{transform:none}30%,55%{transform:translateX(calc(100% + 2em))}63%,97%{transform:translateX(calc(200% + 4em));opacity:1}100%{transform:translateX(calc(200% + 4em));opacity:0}}
+@keyframes sh-s1{0%,22%{opacity:1}25%,100%{opacity:0}}
+@keyframes sh-s2{0%,27%{opacity:0}30%,55%{opacity:1}58%,100%{opacity:0}}
+@keyframes sh-s3{0%,60%{opacity:0}63%,100%{opacity:1}}
+
+/* Software: a short list beside a simple picture */
+.sh-ui{display:grid;grid-template-columns:1.1fr .9fr;gap:1em;height:calc(100% - 3.7em);padding:1.1em}
+.sh-list{display:grid;gap:.7em;align-content:stretch}
+.sh-list li{display:flex;align-items:center;gap:.8em;margin:0;padding:.5em .9em;border-radius:.8em;background:#fff;font-size:.92em}
+.sh-list b{font-size:1.15em}
+.sh-list svg{color:#0D0D14}
+.sh-fig{display:flex;align-items:flex-end;gap:.7em;padding:1.1em;border-radius:.8em;background:#fff}
+.sh-fig i{flex:1;border-radius:.35em .35em 0 0;background:#D5D8E1;transform-origin:bottom}
+.sh-fig i:last-child{background:#0D0D14}
+.sh-fig.rows{flex-direction:column;align-items:flex-start;justify-content:space-evenly}
+.sh-fig.rows i{flex:0 0 auto;height:1.1em;border-radius:.4em;background:#D5D8E1;transform-origin:left}
+.sh-fig.rows i:first-child{background:#0D0D14}
+.sh-slide.on .sh-list li{animation:sh-in .4s .2s both}
+.sh-slide.on .sh-list li:nth-child(2){animation-delay:.45s}
+.sh-slide.on .sh-list li:nth-child(3){animation-delay:.7s}
+.sh-slide.on .sh-fig i{animation:sh-grow 1s .3s cubic-bezier(.3,0,.2,1) both}
+.sh-slide.on .sh-fig.rows i{animation-name:sh-wide}
+@keyframes sh-in{from{opacity:0;transform:translateY(.6em)}}
+@keyframes sh-grow{from{transform:scaleY(.1)}}
+@keyframes sh-wide{from{transform:scaleX(.1)}}
+
+/* All in one: the four tools */
+.sh-scr .sh-tools{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:.9em;height:calc(100% - 3.7em);padding:1.1em}
+.sh-tools li{display:flex;align-items:center;gap:.8em;margin:0;padding:.6em .9em;border-radius:.9em;background:#fff;box-shadow:0 .2em .8em rgba(13,13,20,.06)}
+.sh-tools img{flex:0 0 auto;width:2.2em;height:2.2em;object-fit:contain}
+.sh-tools b{font-size:1.1em}
+
+/* Video: the edit on screen, with a marker moving along the clips */
+.sh-edit{display:flex;flex-direction:column;background:#17171F}
+.sh-edit video{display:block;width:100%;flex:1;min-height:0;object-fit:cover;transition:opacity .3s}
+.sh-edit.out video{opacity:.2}
+.sh-line{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:.4em;padding:.7em .8em}
+.sh-line span{height:3em;border-radius:.4em;background:center/auto 100% repeat-x;opacity:.5;transition:opacity .3s}
+[data-n="0"] .sh-line span:nth-child(1),[data-n="1"] .sh-line span:nth-child(2),[data-n="2"] .sh-line span:nth-child(3){opacity:1;box-shadow:0 0 0 .15em #fff}
+.sh-head{position:absolute;left:.8em;right:.8em;top:.25em;bottom:.25em}
+.sh-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.2em;border-radius:.2em;background:#FF3B30}
+[data-n="0"] .sh-head{animation:sh-p0 6s linear both}
+[data-n="1"] .sh-head{animation:sh-p1 6s linear both}
+[data-n="2"] .sh-head{animation:sh-p2 6s linear both}
+@keyframes sh-p0{to{transform:translateX(33%)}}
+@keyframes sh-p1{from{transform:translateX(33.8%)}to{transform:translateX(66.4%)}}
+@keyframes sh-p2{from{transform:translateX(67.2%)}to{transform:translateX(99.6%)}}
+
+/* Websites: the same client site on a laptop and a phone */
+.sh-duo{padding-bottom:5%}
+.sh-mini{position:absolute;right:-1%;bottom:0;width:25%;aspect-ratio:9/18.5;container-type:inline-size}
+.sh-mini>div{position:absolute;inset:0;overflow:hidden;border:4.5cqw solid #0D0D14;border-radius:17cqw;background:#fff;box-shadow:0 1.2rem 2.6rem rgba(13,13,20,.3)}
+.sh-mini img.sh-slide{top:13cqw;height:calc(100% - 13cqw)}
+.sh-mini>div::after{content:"";position:absolute;left:50%;top:3.5cqw;width:30cqw;height:7.5cqw;transform:translateX(-50%);border-radius:4cqw;background:#0D0D14}
+
+@media (min-width:1241px){
+  .sh-wide>.wrap{grid-template-columns:minmax(0,1fr) 570px;gap:1.75rem}
+  .sh-wide .sh-visual{width:570px;margin-block:60px}
+}
+@media (max-width:860px){.sh-wide .sh-visual{width:100%;max-width:520px;margin:0 auto 2.4rem}}
+@media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 20px);margin-inline:-10px}}
+@media (prefers-reduced-motion:reduce){
+  .sh-wide .sh-visual *{animation:none!important;transition:none}
+  .sh-lead{transform:translateX(calc(200% + 4em))}.sh-lead span+span+span{opacity:1}
+}
