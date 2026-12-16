@@ -17,3 +17,4 @@ a.wb:hover,a.wb:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px 
 @media (max-width:960px){.wb-grid{--n:3}}
 @media (max-width:640px){.wb-grid{--n:2;--g:.75rem}.wb span{padding:.6rem .65rem .7rem;font-size:.74rem}.wb b{font-size:.84rem}}
 @media (prefers-reduced-motion:reduce){.wb{transition:none}}
+.web-built .wb-cta{justify-content:center;margin:2.25rem auto 0}
