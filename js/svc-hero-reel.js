@@ -1,5 +1,5 @@
 /* Meta Ads hero visual: plays three real client ads in turn, each with its
-   sponsored card and the result pop-up. Decorative only. With no JS or with
+   sponsored card. Decorative only. With no JS or with
    reduced motion it stays on the first ad's still frame. */
 (function () {
   "use strict";
@@ -7,15 +7,13 @@
   if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var phone = root.querySelector(".sh-reel"), video = root.querySelector("video"),
       post = root.querySelector(".sh-post"), logo = post.querySelector("img"),
-      name = post.querySelector("b"), go = post.querySelector(".sh-go"),
-      call = root.querySelector(".sh-call"), what = call.querySelector("b"),
-      from = call.querySelector("span");
+      name = post.querySelector("b"), go = post.querySelector(".sh-go");
   var ads = [
-    ["chicken-on-the-run", "Chicken On The Run", "Order online", "New order", "From your Instagram ad"],
-    ["aarons", "Aaron\u2019s", "Send message", "New message", "From your Facebook ad"],
-    ["dmt", "DMT Building Group", "Get a quote", "New lead", "From your Instagram ad"]
+    ["aarons", "Aaron\u2019s", "Send message"],
+    ["chicken-on-the-run", "Chicken On The Run", "Order online"],
+    ["dmt", "DMT Building Group", "Get a quote"]
   ];
-  var n = 0, visible = true, timer;
+  var n = 0, visible = true;
   function play() {
     if (!visible || document.hidden) return;
     var p = video.play();
@@ -25,16 +23,13 @@
     var a = ads[n];
     video.poster = "/assets/ads/hero/" + a[0] + ".jpg";
     video.src = "/assets/ads/hero/" + a[0] + ".mp4";
-    logo.src = "/assets/ads/hero/" + a[0] + "-logo.png";
+    logo.src = "/assets/ads/hero/" + a[0] + "-logo.png?v=2";
     name.textContent = a[1]; go.textContent = a[2];
-    what.textContent = a[3]; from.textContent = a[4];
     phone.classList.remove("out"); post.classList.remove("out");
-    timer = setTimeout(function () { call.classList.remove("out"); }, 1800);
     play();
   }
   video.addEventListener("ended", function () {
-    clearTimeout(timer);
-    phone.classList.add("out"); post.classList.add("out"); call.classList.add("out");
+    phone.classList.add("out"); post.classList.add("out");
     n = (n + 1) % ads.length;
     setTimeout(show, 320);
   });
