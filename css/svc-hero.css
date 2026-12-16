@@ -215,6 +215,6 @@ img.sh-slide{width:100%;height:100%;object-fit:cover;object-position:top}
 @media (max-width:560px){.sh-wide .sh-visual{width:calc(100% + 24px);margin-inline:-12px}}
 @media (prefers-reduced-motion:reduce){.sh-wide .sh-visual *{animation:none!important;transition:none}}
 
-/* Platform logo over the top right corner of the phone. First used on Meta Ads. */
-.sh-mark{position:absolute;z-index:3;left:calc(50% + var(--pw)*.5 - 72px);top:-56px;width:124px;height:124px;filter:drop-shadow(0 6px 10px rgba(13,13,20,.28))}
-@media (max-width:860px){.sh-mark{width:88px;height:88px;top:-38px;left:calc(50% + var(--pw)*.5 - 56px)}}
+/* Platform logo as an iPhone app icon, over the top right corner of the phone. First used on Meta Ads. */
+.sh-mark{position:absolute;z-index:3;box-sizing:border-box;left:calc(50% + var(--pw)*.5 - 56px);top:-30px;width:92px;height:92px;padding:13px;border-radius:22.5%;background:linear-gradient(#fff,#F1F3F7);box-shadow:0 10px 24px rgba(13,13,20,.24),0 2px 5px rgba(13,13,20,.12),inset 0 0 0 .5px rgba(13,13,20,.08)}
+@media (max-width:860px){.sh-mark{width:68px;height:68px;padding:10px;top:-22px;left:calc(50% + var(--pw)*.5 - 42px)}}
