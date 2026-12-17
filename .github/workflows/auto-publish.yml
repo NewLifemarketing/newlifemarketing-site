@@ -310,9 +310,11 @@ jobs:
       #
       # Sorting it by hand fixes nothing: the next late post puts it back. This
       # runs on every post, so the order is maintained instead of corrected.
-      - name: Sort the blog index by date
+      - name: Sort the blog index by date and fill in its cards
         run: |
           node scripts/sort-blog-index.mjs --write || true
+          # Then fill each card from its post (title, summary, date).
+          node scripts/blog-cards.mjs --write || true
           if ! git diff --quiet -- blog/index.html; then
             git config user.name  "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

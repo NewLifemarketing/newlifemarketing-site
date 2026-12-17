@@ -1,0 +1,43 @@
+/* /blog/ only: the newest post large, the rest four to a row.
+   The large card is simply the first card in the grid, so a new post takes the
+   spot by being listed first. Card contents come from scripts/blog-cards.mjs. */
+.blog-index { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+
+.blog-index .blog-card { display: flex; flex-direction: column; }
+.blog-index .blog-body { padding: 1.15rem 1.15rem 1.2rem; gap: 0.6rem; }
+.blog-index .blog-card h3 { font-size: 1.02rem; line-height: 1.14; margin: 0; overflow-wrap: break-word; }
+.blog-index .blog-sum {
+  margin: 0; font-size: 0.86rem; line-height: 1.5; color: var(--muted);
+}
+.blog-index .blog-card .meta { order: 9; margin-top: auto; padding-top: 0.45rem; font-size: 0.7rem; }
+.blog-index .blog-card:not(:first-child) .go { display: none; }
+.blog-index .blog-card h3 { transition: color 0.15s ease; }
+.blog-index .blog-card:hover h3 { color: var(--blue); }
+
+/* newest post */
+.blog-index .blog-card:first-child {
+  grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 6fr; min-height: 24rem; margin-bottom: 0.5rem;
+}
+.blog-index .blog-card:first-child .blog-thumb { aspect-ratio: auto; height: 100%; min-height: 100%; }
+.blog-index .blog-card:first-child .blog-body { padding: clamp(1.5rem, 3vw, 2.6rem); gap: 1rem; justify-content: center; }
+.blog-index .blog-card:first-child .meta { order: 0; margin: 0; padding: 0; font-size: 0.78rem; }
+.blog-index .blog-card:first-child h3 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.05; }
+.blog-index .blog-card:first-child .blog-sum { font-size: 1.05rem; line-height: 1.6; }
+.blog-index .blog-card:first-child .go { margin-top: 0.35rem; font-size: 1rem; }
+
+@media (max-width: 1080px) { .blog-index { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 820px) {
+  .blog-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .blog-index .blog-card:first-child { display: flex; min-height: 0; }
+  .blog-index .blog-card:first-child .blog-thumb { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
+}
+/* phones: compact rows, or 170+ posts make an endless scroll */
+@media (max-width: 560px) {
+  .blog-index { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .blog-index .blog-card:not(:first-child) { display: grid; grid-template-columns: 36% minmax(0, 1fr); }
+  .blog-index .blog-card:not(:first-child) .blog-thumb { aspect-ratio: auto; height: 100%; min-height: 7.25rem; }
+  .blog-index .blog-card:not(:first-child) .blog-body { padding: 0.85rem 0.95rem; gap: 0.4rem; }
+  .blog-index .blog-card:not(:first-child) h3 { font-size: 0.95rem; }
+  .blog-index .blog-card:not(:first-child) .meta { font-size: 0.64rem; letter-spacing: 0.03em; }
+  .blog-index .blog-card:not(:first-child) .blog-sum { display: none; }
+}
