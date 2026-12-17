@@ -313,7 +313,7 @@ jobs:
       - name: Sort the blog index by date and fill in its cards
         run: |
           node scripts/sort-blog-index.mjs --write || true
-          # Then fill each card from its post (topic, summary, reading time).
+          # Then fill each card from its post (title, summary, date).
           node scripts/blog-cards.mjs --write || true
           if ! git diff --quiet -- blog/index.html; then
             git config user.name  "github-actions[bot]"

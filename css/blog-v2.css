@@ -287,3 +287,28 @@ section.post-light { background: #FFFFFF; }
   display: grid;
   gap: 1.75rem;
 }
+
+/* ---------- One title, boxed call to action, FAQ, related row ----------
+   Order at the end of every post: call to action, FAQ, related posts. */
+.post-cta.post-cta-box {
+  background: #F5F6F8; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: clamp(1.6rem, 4vw, 2.5rem); text-align: center;
+}
+.post-cta-box h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+.post-cta-box .cta-big-wrap { margin-top: 1.5rem; }
+.post-cta-box a.cta-big { color: #FFFFFF; }
+.post-cta-box a.cta-sub { color: #1565C0; font-weight: 600; }
+.post-faq { max-width: 46rem; margin-top: clamp(2.5rem, 5vw, 3.5rem); scroll-margin-top: 6rem; }
+.post-faq .lead { margin-bottom: 1.4rem; }
+.post-related .grid.cols-3 { gap: 1.1rem; }
+.post-related .blog-body { padding: 1rem 1.1rem 1.1rem; }
+.post-related .blog-body h3 { font-size: 1rem; line-height: 1.15; margin: 0; }
+.post-title-meta { font-size: 0.85rem; color: var(--muted); margin: 0.2rem 0 1.4rem; }
+.prose .post-cta-box, .prose .post-related { max-width: none; }
+.prose .post-related { margin-top: 3rem; }
+@media (max-width: 760px) {
+  .post-related .grid.cols-3 { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .post-related .blog-card { display: grid; grid-template-columns: 36% minmax(0, 1fr); }
+  .post-related .blog-card .blog-thumb { aspect-ratio: auto; height: 100%; min-height: 7rem; }
+  .post-related .blog-card .go { display: none; }
+}
