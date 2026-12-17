@@ -24,6 +24,7 @@
   };
   var ads = sets[root.getAttribute("data-sh-reel")] || sets.meta;
   var n = 0, visible = true;
+  function put(el, t) { el.querySelector("sh-t").setAttribute("data-t", t); } /* words are drawn by CSS, not page text */
   function play() {
     if (!visible || document.hidden) return;
     var p = video.play();
@@ -34,7 +35,7 @@
     video.poster = "/assets/ads/hero/" + a[0] + ".jpg";
     video.src = "/assets/ads/hero/" + a[0] + ".mp4";
     if (post) {
-      name.textContent = a[1]; logos.forEach(function (i) { i.src = "/assets/ads/hero/" + a[0] + "-logo.png?v=2"; }); go.textContent = a[2];
+      put(name, a[1]); logos.forEach(function (i) { i.src = "/assets/ads/hero/" + a[0] + "-logo.png?v=2"; }); put(go, a[2]);
     }
     phone.classList.remove("out");
     play();

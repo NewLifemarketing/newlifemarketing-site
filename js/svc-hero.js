@@ -13,6 +13,7 @@
     ["furnace repair near me", "No heat? Book a repair visit online or call now. All makes and models serviced."]
   ];
   var n = 0, visible = true;
+  function put(el, t) { el.querySelector("sh-t").setAttribute("data-t", t); } /* words are drawn by CSS, not page text */
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   async function ready() { while (!visible || document.hidden) await wait(400); }
   if ("IntersectionObserver" in window) {
@@ -25,10 +26,10 @@
       n = (n + 1) % demos.length;
       call.classList.add("out"); ad.classList.add("out");
       await wait(320);
-      q.textContent = "";
-      text.textContent = demos[n][1];
+      put(q, "");
+      put(text, demos[n][1]);
       for (var i = 1; i <= demos[n][0].length; i++) {
-        q.textContent = demos[n][0].slice(0, i);
+        put(q, demos[n][0].slice(0, i));
         await wait(58);
       }
       await wait(300);

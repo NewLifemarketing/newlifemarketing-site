@@ -13,6 +13,7 @@
     ["Finance Director", "Know what every qualified lead costs you, right down to the closed deal.", "edit"]
   ];
   var n = 0, visible = true;
+  function put(el, t) { el.querySelector("sh-t").setAttribute("data-t", t); } /* words are drawn by CSS, not page text */
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function load(src) { return new Promise(function (r) { var i = new Image(); i.onload = i.onerror = r; i.src = src; }); }
   if ("IntersectionObserver" in window) {
@@ -27,8 +28,8 @@
       await load(src);
       card.classList.add("out");
       await wait(320);
-      text.textContent = ads[n][1]; img.src = src;
-      for (var i = 1; i <= ads[n][0].length; i++) { who.textContent = ads[n][0].slice(0, i); await wait(45); }
+      put(text, ads[n][1]); img.src = src;
+      for (var i = 1; i <= ads[n][0].length; i++) { put(who, ads[n][0].slice(0, i)); await wait(45); }
       await wait(200);
       card.classList.remove("out");
     }
