@@ -312,3 +312,6 @@ section.post-light { background: #FFFFFF; }
   .post-related .blog-card .blog-thumb { aspect-ratio: auto; height: 100%; min-height: 7rem; }
   .post-related .blog-card .go { display: none; }
 }
+/* always three across until phones; wide tables scroll inside themselves */
+@media (min-width: 761px) { .post-related .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .post-shell { grid-template-columns: minmax(0, 1fr); } .post-shell table { display: block; overflow-x: auto; } }
