@@ -12,7 +12,7 @@
   /* shown to, ad text, picture and logo, advertiser, website */
   var ads = [
     ["Retail Buyer", "Made and tested in Thunder Bay. Licensed retailers can see our full range in the portal.", "sophias", "Sophia\u2019s Garden Artisan", "sophiasartisan.ca"],
-    ["Business Owner", "You already know which companies you want to win. We get you in front of them.", "dock", "NewLife Marketing", "newlifemarketing.ca"],
+    ["Business Owner", "You already know which companies you want to win. We get you in front of them.", "office", "NewLife Marketing", "newlifemarketing.ca"],
     ["Restaurant Owner", "Fresh, Canadian-sourced meat delivered to your kitchen by a Barrie family butcher.", "cotr", "Chicken On The Run", "chickenontherun.ca"]
   ];
   var n = 0, visible = true;
@@ -20,7 +20,7 @@
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function load(src) { return new Promise(function (r) { var i = new Image(); i.onload = i.onerror = r; i.src = src; }); }
   function pic(a) { return "/assets/ads/hero/linkedin-" + a[2] + ".jpg"; }
-  function mark(a) { return a[2] === "dock" ? "/assets/brand/nl-icon.png" : "/assets/ads/hero/linkedin-" + a[2] + "-logo.png"; }
+  function mark(a) { return a[2] === "office" ? "/assets/brand/nl-icon.png" : "/assets/ads/hero/linkedin-" + a[2] + "-logo.png"; }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (e) { visible = e[e.length - 1].isIntersecting; }).observe(root);
   }
