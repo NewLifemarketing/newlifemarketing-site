@@ -629,11 +629,30 @@ function assess(p, html) {
     first_sentence: kIn(firstSentence),
     h2: h2.some(kIn),
     h3: h3.length === 0 ? null : h3.some(kIn),
-    image_alt: alts.some((a) => a && kIn(a)) && !alts.some((a) => a === ''),
+    /* An alt="" is CORRECT markup for a decorative image -- a logo mark, a
+     * spacer, an icon beside text that already says the same thing. This slot
+     * used to also require `!alts.some((a) => a === '')`, so one properly
+     * marked-up decorative image failed the slot even when another image's alt
+     * carried the keyword perfectly.
+     *
+     * That is not a hypothetical. Every page of newlifemarketing.ca carries
+     * <img class="logo-mark" ... alt=""> in the header, so every page of a site
+     * built to spec scored image_alt false, and an audit of it reported "20 of
+     * 20 pages do not carry their keyword in any image alt text" while two alts
+     * on the page did exactly that. The check punished the correct behaviour.
+     *
+     * The slot asks one question: does any alt carry the keyword. Images with
+     * NO alt attribute at all are a real failure, but a different one, counted
+     * separately as alt_missing below. */
+    image_alt: alts.some((a) => a && kIn(a)),
     body: kIn(body),
     faq: faq,
     footer_nap: hasName && hasPhone && hasPostal,
   };
+  /* alt attribute absent entirely (attr() returns null), which is the real
+   * accessibility failure -- as opposed to alt="", which is deliberate. */
+  const altMissing = alts.filter((a) => a === null).length;
+
   const applicable = Object.values(slots).filter((v) => v !== null).length;
   const filled = Object.values(slots).filter((v) => v === true).length;
 
@@ -650,6 +669,8 @@ function assess(p, html) {
     h1_text: h1[0] || '',
     words,
     occurrences,
+    images: alts.length,
+    alt_missing: altMissing,
     slots, filled, applicable,
     footer_nap: slots.footer_nap,
     // The three parts on their own, so the report can say WHICH is missing.
