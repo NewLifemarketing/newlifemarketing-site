@@ -1,0 +1,47 @@
+{
+  "slug": "yr-firearms-membership",
+  "title": "From One-Day Courses To A Year-Round Membership",
+  "description": "YR Firearms is a three-generation family business teaching RCMP-approved firearms courses in Stouffville and Elmvale, Ontario, since 1994.",
+  "services": [
+    {"name": "Membership Platform", "icon": "portal"},
+    {"name": "Web Development", "icon": "code"}
+  ],
+  "issue": [
+    "YR Firearms teaches the courses Ontarians need for a firearms or hunting licence: the PAL and RPAL courses, Ontario Hunter Education and youth programs, in two classrooms, one in Stouffville and one in Elmvale. More than 30,000 students have come through since 1994.",
+    "<strong>But a course is one day.</strong> A student books, passes the exams and leaves with their paperwork. Everything the business sold was a one-time purchase: the courses, plus a shop and gift cards. There was nothing for a student to come back to once the course was over."
+  ],
+  "goals": [
+    {"title": "Keep students learning", "detail": "More to learn after the exam, all year, not just on course day.", "icon": "doc"},
+    {"title": "Build a community", "detail": "Students, families and instructors learning together, online and in person.", "icon": "people"},
+    {"title": "Add a membership", "detail": "One yearly membership alongside the one-time course fees.", "icon": "growth"}
+  ],
+  "approach": {
+    "idea": "YR's own line says it: your course is just the beginning. YR365 is a membership that keeps going after the course, 365 days a year.",
+    "steps": [
+      "<strong>One membership, one price.</strong> YR365 Annual is $99 a year plus HST. It renews every 12 months, with a reminder before each renewal, and members can turn auto-renewal off themselves.",
+      "<strong>A private member portal.</strong> Its own app at members.yr365.ca. Members sign up with their email and a password, and it works on a phone, tablet or computer.",
+      "<strong>Online learning in four pathways.</strong> Short video lessons, knowledge checks and downloadable resources. It adds to the government courses and never replaces them.",
+      "<strong>Free member seminars, in person.</strong> In both classrooms, Stouffville and Elmvale, plus live Q&amp;A with Janice. Members reserve a seat from the Seminars page.",
+      "<strong>Draws and partner perks.</strong> A monthly member draw for swag and firearm-related items, a yearly draw for a firearm with its rules published before it opens, and member pricing from partners such as Strikeman.",
+      "<strong>Open to anyone, not just students.</strong> Anyone who cares about safe, responsible ownership can join. A YR course isn't required.",
+      "<strong>Wired into the main site.</strong> A YR365 page, a homepage panel and a YR365 link in the menu lead to the portal, with a founding-member list collecting interest before the launch at Christmas 2026."
+    ],
+    "media": {"type": "photo", "src": "/assets/clients/yr-firearms/instructor-outdoor-range.jpg", "alt": "A YR Firearms instructor coaching a student with a shotgun at the outdoor range", "pos": "38% center"},
+    "creative_html": null,
+    "creative_label": null
+  },
+  "extra_sections": [],
+  "results": {
+    "heading": "What Launched",
+    "stats": [
+      {"num": "$99", "what": "A year, renewing", "ctx": "YR365 Annual, plus HST. The first thing YR sells that renews instead of ending on course day.", "icon": "price"},
+      {"num": "30,000+", "what": "Students taught", "ctx": "Since 1994, across both classrooms: the people YR365 gives a reason to stay.", "icon": "people"},
+      {"num": "4", "what": "Learning pathways", "ctx": "Video lessons, knowledge checks and downloads, open to members all year.", "icon": "doc"}
+    ],
+    "intro_html": "<p>YR365 opens for Christmas 2026, so this case study covers what was built, not member numbers. Here is the platform as it stands: the YR365 page on yrfirearms.com and the join page on the member portal.</p>",
+    "proof_html": "<div class=\"csx-shots\"><figure class=\"camp-shot\"><img src=\"/assets/campaigns/yr-firearms-membership/yr365-page.jpg\" alt=\"The YR365 page on yrfirearms.com: $99 a year, launching for Christmas 2026, with the private member portal, free online learning, free in-person seminars, monthly member draws, an annual firearm draw and partner benefits\" width=\"1440\" height=\"1460\" loading=\"lazy\"><figcaption>The YR365 page on yrfirearms.com, 21 December 2026.</figcaption></figure><figure class=\"camp-shot\"><img src=\"/assets/campaigns/yr-firearms-membership/yr365-join.jpg\" alt=\"The YR365 join page on members.yr365.ca: $99 a year plus HST, with name, email and password fields and a Create My Account button\" width=\"500\" height=\"800\" loading=\"lazy\"><figcaption>The join page on members.yr365.ca, same day.</figcaption></figure></div>",
+    "note_html": "<p class=\"cs-asof\">Everything on this page is as published on yrfirearms.com and members.yr365.ca, read 21 December 2026. The 30,000+ students figure is YR Firearms' own, from its homepage. YR365 opens for Christmas 2026, so there are no member counts or membership revenue to report yet.</p>"
+  },
+  "quote_html": null,
+  "notes": "Built 2026-12-21 from clients/newlife/case-studies/yr-firearms-membership.json. Owner's instruction: only claims published on the client's sites or already known; show the owner before it goes live. No outcomes yet: YR365 launches Christmas 2026."
+}
