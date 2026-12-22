@@ -764,8 +764,14 @@
      * obvious. */
     var bandsShop = null;
     if (shop) {
-      var cols = money.filter(function (p) { return /\/(collections?|categor)/i.test(p.url); });
-      var prods = money.filter(function (p) { return /\/(products?|item)\//i.test(p.url); });
+      /* READ WHAT THE CRAWL DECIDED, do not work it out again. This was a
+       * Shopify-shaped regex and it matched nothing on a flat-URL store, so
+       * the bands read "0 / 0" under a heading announcing 273 category
+       * pages. The regex survives only as a fallback for crawls saved
+       * before `ckind` existed. */
+      var isKind = function (p, want, re) { return p.ckind ? p.ckind === want : re.test(p.url); };
+      var cols = money.filter(function (p) { return isKind(p, 'collection', /\/(collections?|categor)/i); });
+      var prods = money.filter(function (p) { return isKind(p, 'product', /\/(products?|item)\//i); });
       var withMeta = function (list) { return list.filter(function (p) { return p.slots && p.slots.meta; }).length; };
       var withH1 = function (list) { return list.filter(function (p) { return p.slots && p.slots.h1; }).length; };
       var arts = cen.article || 0;
@@ -838,8 +844,9 @@
        worse than no report at all. */
     if (audit.degraded) {
       h += '<div class="sa-preview-note" role="alert"><strong>This one ran short.</strong> '
-        + 'Our page reader was not available for this audit, so your services and areas '
-        + 'below were worked out from your page addresses alone — expect them to be '
+        + 'Our page reader was not available for this audit, so '
+        + (cen ? 'the detail below was' : 'your services and areas below were') + ' '
+        + 'worked out from your page addresses alone — expect them to be '
         + 'thinner and rougher than usual. Run it again later, or '
         + '<a href="/book/">ask us</a> and we will do it properly.</div>';
     }
@@ -937,8 +944,10 @@
        * error on a catalogue -- three of six hundred and seventy, on the
        * shop this was built against. Four findings drawn off three products
        * otherwise read as a description of the shop. */
-      var readCols = money.filter(function (p) { return /\/(collections?|categor)/i.test(p.url); }).length;
-      var readProds = money.filter(function (p) { return /\/(products?|item)\//i.test(p.url); }).length;
+      var readCols = money.filter(function (p) {
+        return p.ckind ? p.ckind === 'collection' : /\/(collections?|categor)/i.test(p.url); }).length;
+      var readProds = money.filter(function (p) {
+        return p.ckind ? p.ckind === 'product' : /\/(products?|item)\//i.test(p.url); }).length;
       var covPc = cen.product ? Math.round((readProds / cen.product) * 1000) / 10 : 0;
       var badIndex = (cen.transaction || 0);
 

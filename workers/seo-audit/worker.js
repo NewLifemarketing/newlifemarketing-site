@@ -66,13 +66,22 @@ const UA = 'NewLifeSEOAudit/1.0 (+https://newlifemarketing.ca/seo-audit/)';
  * which audit gets written. This decides which twenty pages are worth
  * fetching, which has to happen before anything has been read.
  * ------------------------------------------------------------------------ */
-const PRODUCT_SEGMENTS = new Set(['products', 'product', 'item', 'catalog', 'store', 'p']);
+  /* 'store' used to be here, and the product check runs first, so a bare
+   * /store/ read as a single product. On the Magento retailer this was
+   * measured against it is the store LOCATOR, which the key-page rule now
+   * picks up -- a page carrying the NAP, which the audit wants to read. */
+const PRODUCT_SEGMENTS = new Set(['products', 'product', 'item', 'catalog', 'p']);
 const COLLECTION_SEGMENTS = new Set([
   'collections', 'collection', 'categories', 'category', 'product-category',
-  'product-tag', 'shop', 'catalogsearch', 'brands', 'brand', 'range',
+  'product-tag', 'shop', 'brands', 'brand', 'range',
 ]);
 const TRANSACTION_SEGMENTS = new Set([
   'cart', 'checkout', 'basket', 'bag', 'my-account', 'account', 'order-tracking', 'orders',
+  /* Magento's SEARCH RESULTS page, which was sitting in the collection list.
+   * It is not a category: it cannot rank, it should never be in a sitemap,
+   * and counting it inflated the category total while spending a fetch on
+   * an empty result set. */
+  'catalogsearch',
 ]);
 /* Tag, category, author and pagination URLs look exactly like posts in a
  * sitemap and are not posts. Counting them turned four articles into five on
@@ -130,14 +139,82 @@ function pathKind(pathname) {
   return 'other';
 }
 
+/* Routes that only exist because shop software is installed. Magento and
+ * its kin put these at the root whatever the catalogue URLs look like, so
+ * they identify a shop even when nothing else does. */
+const SHOP_SOFTWARE = new Set([
+  'customer', 'sales', 'checkout', 'cart', 'catalogsearch', 'wishlist',
+  'onepage', 'onestepcheckout', 'quickorder', 'multishipping', 'paypal',
+]);
+/* Root slugs a shop has that are not products, so a flat-URL catalogue is
+ * not counted with the brochure pages mixed in. */
+const NOT_A_PRODUCT = /^(about|about-us|contact|contact-us|blog|news|careers|jobs|privacy|terms|returns|shipping|delivery|faq|faqs|help|support|stores?|locations?|gift-?cards?|giftcard|wholesale|clearance|sale|new|brands?|copyright|accessibility|sitemap|search|login|register|account|wishlist|rewards|financing|warranty|press|media|affiliate|catalog(ue)?)$/i;
+
+const FLAT_MIN_PAGES = 200;      // below this, a flat site is just a website
+const FLAT_MAX_CLASSIFIED = 0.05; // the named grammar found essentially nothing
+
+/* ONE CLASSIFIER FOR BOTH THE COUNT AND THE PICK. The census decides how
+ * many products a site has; the picker decides which ones get fetched. When
+ * those two disagree the report counts a catalogue it never sampled, so the
+ * flat-URL rule lives here once rather than in each of them. */
+function kindOf(url, flat) {
+  const k = pathKind(url);
+  if (!flat || k !== 'other') return k;
+  const segs = String(url || '').split('/').filter(Boolean).map((x) => x.toLowerCase());
+  if (!segs.length) return k;
+  if (SHOP_SOFTWARE.has(segs[0]) || CONTENT_SEGMENTS.has(segs[0])) return 'other';
+  if (segs.length === 1) return NOT_A_PRODUCT.test(segs[0]) ? 'other' : 'product';
+  return 'collection';
+}
+
 function census(paths) {
   const c = { home: 0, product: 0, collection: 0, transaction: 0, article: 0,
     'content-hub': 0, archive: 0, key: 0, other: 0 };
   for (const u of paths) c[pathKind(u)] += 1;
   const total = paths.length || 1;
-  const catalogue = c.product + c.collection;
+  let catalogue = c.product + c.collection;
+  let flat = false;
+
+  /* THE FLAT-URL CATALOGUE, AND IT IS NOT A RARE CASE.
+   *
+   * The grammar above is Shopify's and WooCommerce's: a /products/ or
+   * /collections/ segment names what the page is. Magento, and any site on
+   * a custom build, puts products at the ROOT -- /milano, /axis-linea --
+   * and categories one or two levels down -- /bed-bath/bedding/pillows.
+   * Nothing in the path says which is which.
+   *
+   * Measured on a real 6,464-page Magento store: 6,454 URLs fell through as
+   * "other", the census said is_catalogue FALSE, and a shop with thousands
+   * of products was sampled and audited as a service business. Declaring it
+   * a shop on the form made it WORSE, not better -- every bucket was empty,
+   * so the report would have stated, as fact, that the store has 1 product.
+   *
+   * What identifies it is not the catalogue URLs, which are unreadable, but
+   * the shop SOFTWARE: /customer/account/, /sales/order/, /catalogsearch/
+   * and /checkout/ exist because somebody installed a store. Those plus
+   * scale are the test. Then depth does the splitting: a root slug that is
+   * not a known brochure page is a product, and anything nested is a
+   * category. That is a heuristic and is marked as one -- `flat: true` --
+   * so a reader can tell a counted catalogue from an inferred one. */
+  const hasShopSoftware = paths.some((u) => {
+    const segs = String(u || '').split('/').filter(Boolean);
+    return segs.length > 0 && SHOP_SOFTWARE.has(segs[0].toLowerCase());
+  });
+  if (hasShopSoftware && total >= FLAT_MIN_PAGES && (catalogue / total) < FLAT_MAX_CLASSIFIED) {
+    flat = true;
+    c.product = 0; c.collection = 0;
+    for (const u of paths) {
+      const k = kindOf(u, true);
+      if (k === 'product') c.product += 1;
+      else if (k === 'collection') c.collection += 1;
+    }
+    c.other = total - (c.product + c.collection + c.home + c.transaction
+      + c.article + c['content-hub'] + c.archive + c.key);
+    catalogue = c.product + c.collection;
+  }
+
   return {
-    ...c, catalogue, total,
+    ...c, catalogue, total, flat,
     share: Math.round((catalogue / total) * 1000) / 1000,
     is_catalogue: catalogue >= CATALOGUE_FLOOR && (catalogue / total) >= CATALOGUE_SHARE,
   };
@@ -330,11 +407,12 @@ function spread(list, k) {
  *
  * Unused budget flows on, so a shop with four collections does not waste
  * four slots. */
-function pickForCatalogue(urls, budget) {
-  const by = { home: [], collection: [], product: [], key: [], article: [], 'content-hub': [], other: [], transaction: [] };
+function pickForCatalogue(urls, budget, flat) {
+  const by = { home: [], collection: [], product: [], key: [], article: [],
+    'content-hub': [], archive: [], other: [], transaction: [] };
   for (const u of urls) {
     let k;
-    try { k = pathKind(new URL(u).pathname); } catch { k = 'other'; }
+    try { k = kindOf(new URL(u).pathname, flat); } catch { k = 'other'; }
     (by[k] || by.other).push(u);
   }
   const PLAN = [
@@ -475,7 +553,7 @@ async function audit(target, env, declaredRaw) {
     ? (declared === 'ecommerce' || declared === 'hybrid')
     : shape.is_catalogue;
 
-  urls = asCatalogue ? pickForCatalogue(urls, MAX_PAGES) : urls.slice(0, MAX_PAGES);
+  urls = asCatalogue ? pickForCatalogue(urls, MAX_PAGES, shape.flat) : urls.slice(0, MAX_PAGES);
   // The home page is the one URL that must be in every crawl.
   const homeIn = urls.some((u) => { try { return new URL(u).pathname.replace(/\/+$/, '') === ''; } catch { return false; } });
   if (!homeIn) urls.unshift(origin + '/');
@@ -596,6 +674,16 @@ async function audit(target, env, declaredRaw) {
    * receives the list cannot print it. What is NOT emptied is `services` -- a
    * shop really can sell services, and grading and live breaks are two of
    * them on the site this was measured against. */
+  /* EVERY PAGE CARRIES WHAT THE CRAWL DECIDED IT IS.
+   *
+   * Without this the report has to work it out again from the URL, and the
+   * first version of the public page did exactly that with a Shopify-shaped
+   * regex: on the flat-URL Magento store it matched nothing, so the report
+   * said "Category H1s 0 / 0" underneath a heading announcing 273 category
+   * pages. The crawl writes, the template reads -- the same rule that keeps
+   * the PDF and the screen agreeing. */
+  for (const p of good) p.ckind = kindOf(p.url, shape.flat);
+
   const areasOut = asCatalogue ? [] : grid.areas;
   const cellsOut = asCatalogue ? null : (grid.cells || null);
 
@@ -2129,4 +2217,4 @@ const titleise = (s) => String(s).replace(/[-_]+/g, ' ')
  * call, and the only way to find out what it chose was to run a real crawl
  * against a real site. test-sampling.mjs exercises them directly.
  * ------------------------------------------------------------------------ */
-export { pathKind, census, spread, pickForCatalogue };
+export { pathKind, kindOf, census, spread, pickForCatalogue };
