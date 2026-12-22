@@ -14,7 +14,7 @@
  *
  * The fixture below is that site's real sitemap, rebuilt to the same shape.
  */
-import { pathKind, census, spread, pickForCatalogue } from './worker.js';
+import { pathKind, kindOf, census, spread, pickForCatalogue } from './worker.js';
 
 const O = 'https://shop.test';
 const u = (p) => O + p;
@@ -39,16 +39,42 @@ const TRADE = [
   ...Array.from({ length: 64 }, (_, i) => u('/blog/post-' + i + '/')),
 ];
 
-const kindOf = (list) => {
+const tally = (list, flat) => {
   const t = {};
-  for (const x of list) { const k = pathKind(new URL(x).pathname); t[k] = (t[k] || 0) + 1; }
+  for (const x of list) { const k = kindOf(new URL(x).pathname, flat); t[k] = (t[k] || 0) + 1; }
   return t;
 };
+
+/* A real Magento store, to the shape measured off a live 6,464-page one:
+ * products are flat slugs at the ROOT and categories are nested, which is
+ * the exact inverse of Shopify. Nothing in a path says which is which; the
+ * shop SOFTWARE routes are what give it away. */
+const FLAT = [
+  u('/'), u('/checkout/cart'), u('/customer/account/create'), u('/sales/order/history'),
+  u('/catalogsearch/result'), u('/wishlist'),
+  u('/about-us'), u('/contact'), u('/stores'), u('/returns'), u('/giftcard'), u('/wholesale'),
+  u('/clearance'), u('/new'), u('/brands'),
+  ...['dining-bar/food', 'bed-bath/bedding', 'tools-knives/knives', 'christmas/decor',
+      'bed-bath/bedding/pillows', 'dining-bar/serving/trivets', 'tools-knives/utensils/tongs']
+    .map((x) => u('/' + x)),
+  ...Array.from({ length: 900 }, (_, i) => u('/milano-item-' + i)),
+];
 
 const PATHS = [
   ['/', 'home'],
   ['/products/thing/', 'product'],
   ['/collections/hockey/', 'collection'],
+  ['/catalogsearch/result/?q=x', 'transaction'],
+  /* 'store' is genuinely ambiguous and used to resolve the worst way: it sat
+   * in the PRODUCT list, the product check runs first, so a bare /store/ read
+   * as a single product. On the Magento retailer this was measured against,
+   * /store/ is the store LOCATOR -- a key page carrying the NAP, which is
+   * what it now classifies as and what the audit wants to read.
+   * /store/<thing> stays deliberately unclassified rather than guessed: it is
+   * a product on some platforms and a section on others, and 'other' means
+   * neither counted nor preferentially fetched. */
+  ['/store/', 'key'],
+  ['/store/mixing-bowl/', 'other'],
   ['/collections/hockey/products/thing/', 'product'],
   ['/cart/', 'transaction'],
   ['/checkout/', 'transaction'],
@@ -66,6 +92,71 @@ const PATHS = [
 ];
 
 const CASES = [
+  // ------------------------------- the flat-URL catalogue (Magento and kin)
+  {
+    name: 'THE MAGENTO CASE: a flat-URL store is still a store',
+    /* Measured on a live 6,464-page Magento site: 6,454 URLs fell through
+     * as "other", is_catalogue came back FALSE, and a shop with thousands
+     * of products was audited as a service business. */
+    run: () => census(FLAT.map((x) => new URL(x).pathname)),
+    check: (c) => (c.is_catalogue === true && c.flat === true)
+      || `is_catalogue=${c.is_catalogue} flat=${c.flat}, catalogue=${c.catalogue} of ${c.total}`,
+  },
+  {
+    name: 'and its root slugs are products, its nested paths categories',
+    run: () => census(FLAT.map((x) => new URL(x).pathname)),
+    /* 7 nested paths plus /brands, which the named grammar already reads as
+     * a category listing and which genuinely is one. */
+    check: (c) => (c.product === 900 && c.collection === 8)
+      || `expected 900 products and 8 categories, got ${c.product} and ${c.collection}`,
+  },
+  {
+    name: 'brochure pages at the root are not counted as products',
+    /* /about-us and /returns are root slugs too. Counted as products they
+     * inflate the catalogue and then get sampled as if they were one. */
+    run: () => census(FLAT.map((x) => new URL(x).pathname)),
+    check: (c) => c.product === 900 || `${c.product - 900} brochure page(s) counted as products`,
+  },
+  {
+    name: 'the flat store is sampled as a catalogue, not as 20 brochure pages',
+    run: () => tally(pickForCatalogue(FLAT, 20, true), true),
+    check: (t) => ((t.product || 0) >= 5 && (t.collection || 0) >= 5)
+      || `sampled ${t.product || 0} products and ${t.collection || 0} categories: ${JSON.stringify(t)}`,
+  },
+  {
+    name: 'shop software routes are never fetched',
+    /* /customer/account/create and /sales/order/history cannot rank and
+     * each one costs a subrequest off a ceiling of twenty-five. */
+    run: () => pickForCatalogue(FLAT, 20, true),
+    check: (p) => !p.some((x) => /\/(customer|sales|catalogsearch|checkout|wishlist)\//.test(x))
+      || `fetched shop plumbing: ${p.filter((x) => /\/(customer|sales|catalogsearch|checkout|wishlist)\//.test(x)).join(', ')}`,
+  },
+  {
+    name: 'the flat rule does NOT fire on a trade with a few hundred pages',
+    /* The dangerous direction. A trade has no shop software, so the rule
+     * cannot reach it however many pages it has. */
+    run: () => census([...TRADE.map((x) => new URL(x).pathname),
+      ...Array.from({ length: 400 }, (_, i) => '/project-' + i)]),
+    check: (c) => (c.is_catalogue === false && c.flat === false)
+      || `a 400-page trade read as a flat catalogue: ${JSON.stringify({cat: c.catalogue, flat: c.flat})}`,
+  },
+  {
+    name: 'nor on a small site that merely has a cart',
+    /* A trade selling five parts online is not a shop, and below the page
+     * floor the rule must not reach it either. */
+    run: () => census(['/', '/checkout/cart', '/customer/account',
+      ...Array.from({ length: 30 }, (_, i) => '/thing-' + i)]),
+    check: (c) => c.flat === false || 'a 33-page site with a cart was read as a catalogue',
+  },
+  {
+    name: 'nor on Shopify, where the named grammar already works',
+    /* The rule only fires when the grammar found essentially nothing. If it
+     * fired on Shopify too it would recount a catalogue already counted. */
+    run: () => census(SHOP.map((x) => new URL(x).pathname)),
+    check: (c) => (c.flat === false && c.product === 670)
+      || `flat=${c.flat}, products=${c.product} -- the flat rule overrode a working grammar`,
+  },
+
   {
     name: 'an archive is never counted as an article',
     /* A tag page looks exactly like a post in a sitemap. Counted, it
@@ -94,20 +185,20 @@ const CASES = [
   {
     name: 'THE REGRESSION: products actually get read now',
     /* The whole point. Before this, three of twenty slots went to products. */
-    run: () => kindOf(pickForCatalogue(SHOP, 20)),
+    run: () => tally(pickForCatalogue(SHOP, 20)),
     check: (t) => (t.product >= 5)
       || `only ${t.product || 0} product page(s) in the sample of 20: ${JSON.stringify(t)}`,
   },
   {
     name: 'and so do the collections, which are the money pages',
-    run: () => kindOf(pickForCatalogue(SHOP, 20)),
+    run: () => tally(pickForCatalogue(SHOP, 20)),
     check: (t) => (t.collection >= 6)
       || `only ${t.collection || 0} collection page(s): ${JSON.stringify(t)}`,
   },
   {
     name: 'brochure pages no longer eat the budget',
     /* Sixteen of twenty was the measured failure. */
-    run: () => kindOf(pickForCatalogue(SHOP, 20)),
+    run: () => tally(pickForCatalogue(SHOP, 20)),
     check: (t) => ((t.other || 0) <= 6)
       || `${t.other} slots went to pages of no particular kind: ${JSON.stringify(t)}`,
   },
@@ -146,12 +237,12 @@ const CASES = [
   },
   {
     name: 'an article is read, so content depth can be spoken about',
-    run: () => kindOf(pickForCatalogue(SHOP, 20)),
+    run: () => tally(pickForCatalogue(SHOP, 20)),
     check: (t) => (t.article || 0) >= 1 || `no article in the sample: ${JSON.stringify(t)}`,
   },
   {
     name: 'the key pages that carry the NAP are read',
-    run: () => kindOf(pickForCatalogue(SHOP, 20)),
+    run: () => tally(pickForCatalogue(SHOP, 20)),
     check: (t) => (t.key || 0) >= 2 || `only ${t.key || 0} key page(s): ${JSON.stringify(t)}`,
   },
   {
@@ -217,5 +308,5 @@ if (failed) {
   console.error('\nThe crawl is spending its twenty pages badly. Fix it before deploying.');
   process.exit(1);
 }
-const sample = kindOf(pickForCatalogue(SHOP, 20));
+const sample = tally(pickForCatalogue(SHOP, 20));
 console.log('  Sample of 20 on a 716-page shop: ' + JSON.stringify(sample));
