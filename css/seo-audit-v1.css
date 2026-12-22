@@ -59,6 +59,10 @@
 .sa-ownerq legend{padding:0 .4rem;font-size:.9375rem;font-weight:600;color:var(--muted)}
 .sa-ownerq legend strong{color:#0D0D14;word-break:break-all}
 .sa-yesno{display:flex;gap:.6rem}
+/* Three options need to wrap on a phone; two never did. The card is 34rem and "Service business" does not fit beside two siblings at 360px. */
+.sa-yesno3{flex-wrap:wrap}
+.sa-yesno3 .sa-yn{flex:1 1 8.5rem;padding:0 .5rem;font-size:.9375rem}
+
 .sa-yn{flex:1 1 0;min-height:48px;background:#FFFFFF;border:1px solid var(--line);
   border-radius:11px;color:#0D0D14;font-family:var(--font-display);font-size:1rem;
   font-weight:700;cursor:pointer;transition:border-color .15s ease,background .15s ease}

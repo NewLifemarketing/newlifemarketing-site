@@ -70,6 +70,39 @@ what optimised means. A Worker cannot import from that repo, so `SLOTS` in
 generate it from that module at deploy time. Until that exists: anybody who
 changes one changes the other.
 
+## Run the sampling test after touching how pages are chosen
+
+```bash
+node workers/seo-audit/test-sampling.mjs
+```
+
+There is no `npm test` in this repo, so this one is run by hand, and it is
+the only thing standing between a change here and a silently worse crawl.
+
+**Which twenty pages get fetched was invisible until this existed.** The
+decision happens inside `audit()`, behind a network call, so the only way to
+see what it chose was to run a real crawl against a real site and read the
+result. It chose badly on every catalogue and nobody found out for months: on
+a 716-page card shop it spent sixteen of twenty slots on brochure pages and
+read three of six hundred and seventy products, so every on-page finding in
+that report described 0.4% of the site while reading as a description of all
+of it.
+
+The suite found two real bugs the first two times it ran. `spread(list, 1)`
+divides by `k - 1`, lands on `list[NaN]`, and the crawler fetches the string
+`undefined`. And `/blogs/news` is Shopify's blog HUB, not a post, so the one
+article slot was filling with an index page while the hub slot stayed empty.
+Neither had a symptom anybody would have noticed.
+
+**Two things here are restatements of `seo-system` and will drift.** The URL
+grammar and the two catalogue thresholds restate
+`optimization/seo-audit/scripts/profile-gate.mjs`, and the archive list
+restates `content-inventory.mjs`. A Worker cannot import from that repo. Both
+files carry a comment pointing here; change both halves together. The gate
+over there stays the authority on which audit gets written, and records a
+disagreement rather than preferring itself, so drift shows up in a run report
+instead of in a client's PDF.
+
 ## What it infers rather than knows
 
 The keyword. It is taken from the slug, then the title, then the H1 — the same
