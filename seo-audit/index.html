@@ -53,7 +53,7 @@
         <span class="t-item"><strong>Free</strong>, and the whole report</span>
         <span class="t-item"><strong>Up to 20 pages</strong> crawled free</span>
         <span class="t-item"><strong>About 90 seconds</strong></span>
-        <span class="risk-reversal">Built for trades: builders, contractors, electricians, plumbers, roofers, landscapers.</span>
+        <span class="risk-reversal" data-aud="trade">Built for trades: builders, contractors, electricians, plumbers, roofers, landscapers.</span><span class="risk-reversal" data-aud="shop" style="display:none">Built for online stores: Shopify, WooCommerce, Magento, BigCommerce, anyone selling a catalogue.</span>
       </div>
     </div>
   </div>
@@ -78,7 +78,7 @@
 <section class="band">
   <div class="wrap">
     <h2 class="sa-h2">Every check, on every page</h2>
-    <p class="sa-sub">These are the same eleven slots we hold our own trades clients' pages to. A page that fills all eleven is not guaranteed to rank &mdash; but a page that misses four of them cannot.</p>
+    <p class="sa-sub">These are the same eleven slots we hold our own clients' pages to. A page that fills all eleven is not guaranteed to rank &mdash; but a page that misses four of them cannot.</p>
     <ul class="sa-checks">
       <li><strong>Title tag</strong><span>The exact phrase, and it reads like a sentence</span></li>
       <li><strong>Slug</strong><span>The phrase, hyphenated, in the URL</span></li>
@@ -96,7 +96,7 @@
 </section>
 
 <!-- ============ SAMPLE REPORT ============ -->
-<section class="band sa-sample">
+<section class="band sa-sample" data-aud="trade">
   <div class="wrap">
     <p class="sa-step">What you get back</p>
     <h2 class="sa-h2">A report that looks like this</h2>
@@ -222,11 +222,129 @@
   </div>
 </section>
 
+<!-- ============ SAMPLE REPORT, CATALOGUE ============ -->
+<!-- The twin of the one above. It is a second worked example rather than a
+     reshuffle of the first, because the two audits ask different questions:
+     the trade report leads on services x towns, this one on what the
+     catalogue is and what is published around it. Both are made up, and both
+     use the shapes real crawls return. -->
+<section class="band sa-sample" data-aud="shop" style="display:none">
+  <div class="wrap">
+    <p class="sa-step">What you get back</p>
+    <h2 class="sa-h2">A report that looks like this</h2>
+    <p class="sa-sub">Below is a worked example on a made-up store, with the numbers a typical catalogue site produces. This is the whole output: the full report, not a teaser with the useful half withheld.</p>
+
+    <div class="sa-report">
+
+      <div class="sa-scorerow">
+        <div class="sa-score">
+          <p class="sa-score-label">Your score</p>
+          <p class="sa-score-n">41<span class="sa-pc">%</span></p>
+          <p class="sa-score-note">Typical for a store built on a theme and left alone</p>
+        </div>
+        <div class="sa-scoretext">
+          <p class="sa-step">SEO Audit: examplestore.ca</p>
+          <p class="sa-big">612 products across 24 category pages.</p>
+          <p><strong>3 articles</strong> against 612 product pages. A product page competes at the moment somebody has already decided what to buy, which is where you are up against Amazon and the manufacturer. Articles and guides compete while they are still deciding, and that is the half of the search a specialist wins.</p>
+        </div>
+      </div>
+
+      <div class="sa-bands">
+        <div class="sa-bandcard"><p class="sa-bandlabel">Category H1s</p><p class="sa-bandval">5 / 8</p><div class="sa-meter"><i style="width:63%"></i></div><p class="sa-bandnote">Three category pages have no heading of their own</p></div>
+        <div class="sa-bandcard"><p class="sa-bandlabel">Category meta</p><p class="sa-bandval">2 / 8</p><div class="sa-meter"><i style="width:25%"></i></div><p class="sa-bandnote">Six are the theme's default or absent</p></div>
+        <div class="sa-bandcard"><p class="sa-bandlabel">Product meta</p><p class="sa-bandval">1 / 6</p><div class="sa-meter"><i style="width:17%"></i></div><p class="sa-bandnote">6 of 612 read and graded here, 1% of the catalogue</p></div>
+        <div class="sa-bandcard"><p class="sa-bandlabel">Articles and guides</p><p class="sa-bandval">3</p><p class="sa-bandnote">Counted off all 648 paths, not the pages read</p></div>
+      </div>
+
+      <h3 class="sa-h3">Your catalogue</h3>
+      <p class="sa-sub">What the sitemap says the site is made of. Structure is counted off every URL; page quality is scored only on the ones we read, and each number below says which it is.</p>
+
+      <div class="sa-bands">
+        <div class="sa-bandcard"><p class="sa-bandlabel">Product pages</p><p class="sa-bandval">612</p><p class="sa-bandnote">6 of them read and graded here, 1% of the catalogue</p></div>
+        <div class="sa-bandcard"><p class="sa-bandlabel">Category pages</p><p class="sa-bandval">24</p><p class="sa-bandnote">8 read and graded here</p></div>
+        <div class="sa-bandcard"><p class="sa-bandlabel">Pages found</p><p class="sa-bandval">648</p><p class="sa-bandnote">20 read on the instant version</p></div>
+      </div>
+
+      <h3 class="sa-h3">The pages we read</h3>
+      <p class="sa-sub">Eleven checks each. The keyword is taken from the page's own title, slug and H1, because we cannot know what you meant to target, so we score what the page says it is about.</p>
+
+      <div class="sa-gridwrap">
+        <table class="sa-pages">
+          <caption class="sr-only">Per-page audit results</caption>
+          <thead>
+            <tr><th scope="col">Page</th><th scope="col">Reads as</th><th scope="col">Slots</th><th scope="col">Biggest miss</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row"><span class="sa-url">/</span><span class="sa-kind">Home</span></th><td>examplestore</td><td><strong class="sa-mid">6</strong> / 11</td><td>Title is the shop name alone. Nothing says what you sell.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/collections/cast-iron/</span><span class="sa-kind">Category</span></th><td>cast iron</td><td><strong class="sa-ok">7</strong> / 11</td><td>No copy above the product grid. Meta is the theme default.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/collections/knives/</span><span class="sa-kind">Category</span></th><td>knives</td><td><strong class="sa-mid">5</strong> / 11</td><td>H1 is the word &ldquo;Knives&rdquo;. No meta description.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/collections/bakeware/</span><span class="sa-kind">Category</span></th><td>bakeware</td><td><strong class="sa-mid">4</strong> / 11</td><td>No H1 at all. The theme prints the title as a styled div.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/products/12-inch-skillet/</span><span class="sa-kind">Product</span></th><td>12 inch skillet</td><td><strong class="sa-mid">5</strong> / 11</td><td>Description is the manufacturer's, word for word.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/products/chef-knife-8/</span><span class="sa-kind">Product</span></th><td>chef knife 8</td><td><strong class="sa-mid">4</strong> / 11</td><td>No meta description. Title is the SKU.</td></tr>
+            <tr><th scope="row"><span class="sa-url">/cart/</span><span class="sa-kind">No keyword</span></th><td>not a money page</td><td><strong class="sa-dim">n/a</strong></td><td>Correctly excluded from scoring.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="sa-h3">What to do, in order</h3>
+      <p class="sa-sub">Ranked by return against effort. The first is a morning. The last is the quarter.</p>
+
+      <ol class="sa-actions">
+        <li>
+          <div><h4>Write a meta description for all 24 category pages</h4>
+          <p>Six of the eight we read are the theme's default or empty. Category pages are the ones with a real chance of ranking, because they match how people search before they know the product name, and this is the cheapest slot on them.</p></div>
+          <p class="sa-effort">A morning</p>
+        </li>
+        <li>
+          <div><h4>Give three category pages a heading of their own</h4>
+          <p>Your theme prints the category title as a styled div on some templates, so the page has no H1. It is a template edit, once, and it fixes every category using that template.</p></div>
+          <p class="sa-effort">An hour</p>
+        </li>
+        <li>
+          <div><h4>Put real copy above the product grid on your top categories</h4>
+          <p>A category page that is a grid and nothing else gives Google the product names and no reason to rank the category. Two or three hundred words on how to choose, written for somebody who has not decided yet.</p></div>
+          <p class="sa-effort">A fortnight</p>
+        </li>
+        <li>
+          <div><h4>Replace the manufacturer's description on your best sellers</h4>
+          <p>Every other retailer selling that item has the same paragraph. Start with the products that already sell, the ones where being outranked costs you something today.</p></div>
+          <p class="sa-effort">Ongoing</p>
+        </li>
+        <li>
+          <div><h4>Then publish, because three articles is not a content programme</h4>
+          <p>612 products and 3 articles is a site built entirely for the fight it is least likely to win. We do not set a target. What to write comes from what people search before they are ready to buy, and that is research, not arithmetic.</p></div>
+          <p class="sa-effort">A quarter</p>
+        </li>
+      </ol>
+
+      <div class="sa-cantsee">
+        <h3 class="sa-h3">Two things no checker can score</h3>
+        <p class="sa-sub">Filling all eleven slots makes a page correctly built. It does not make it rank. These two decide that, and both need a person to look.</p>
+        <div class="grid cols-2">
+          <div class="sa-cs">
+            <p class="sa-step">Does the format match?</p>
+            <p>Search your keyword and look at what Google returns. If the first ten results are buying guides and yours is a category page, the page has lost before it was written, however well built it is.</p>
+          </div>
+          <div class="sa-cs">
+            <p class="sa-step">What does it say that the others don't?</p>
+            <p>The manufacturer's spec sheet is on forty other sites. What you know from selling the thing is the one thing nobody can copy from you: what gets returned, what people ask before they buy, what it is actually like after a year.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
 <section class="band tight">
   <div class="wrap">
-    <div class="sa-notfor">
+    <div class="sa-notfor" data-aud="trade">
       <h2>This is built for trades businesses</h2>
-      <p>Builders, contractors, electricians, plumbers, roofers, landscapers, HVAC, excavation &mdash; anyone who does a job in named towns. The grid is services multiplied by towns, so it only describes a business that works that way. If you run a shop or sell online, it does not, and we would rather say so than hand you a score that means nothing.</p>
+      <p>Builders, contractors, electricians, plumbers, roofers, landscapers, HVAC, excavation &mdash; anyone who does a job in named towns. The grid is services multiplied by towns, so it describes a business that works that way. Selling online instead? Say so above and the audit changes shape: categories and products rather than services and towns.</p>
+    </div>
+    <div class="sa-notfor" data-aud="shop" style="display:none">
+      <h2>This is built for online stores</h2>
+      <p>Shopify, WooCommerce, Magento, BigCommerce, or something hand-built: anyone whose site is mostly a catalogue. We read your category and product pages rather than services and towns, and we count what you publish alongside them, because a product page competes at the moment somebody has already decided what to buy. That is the one moment you are up against Amazon and the manufacturer directly.</p>
     </div>
   </div>
 </section>
@@ -237,9 +355,12 @@
     <div class="faq">
       <details><summary>Is it really free, and what do you do with my details?</summary><p>Free. We ask for your name, company, email and phone because the report is worth following up on and because we would rather know who we are auditing than hand a crawler to anybody who finds the page. You get the whole report on screen either way, and a copy by email. No list, no drip sequence.</p></details>
       <details><summary>How does it know which keyword each page is targeting?</summary><p>It doesn't &mdash; it infers one from the page's own slug, title tag and first heading. That is stated on every page in the report. If the inferred keyword is wrong, the slots underneath it are being measured against the wrong phrase, which is worth knowing in itself.</p></details>
-      <details><summary>What counts as a service area page?</summary><p>A page about one place you work &mdash; <em>/service-areas/orillia/</em> or <em>/home-builder-orillia/</em>. A service &times; area page is one service in one place, which is the combination with actual buying intent behind it and the one most sites never build.</p></details>
-      <details><summary>Why fifty-four pages? That sounds like a lot.</summary><p>Because six services multiplied by nine towns is fifty-four. It is the ceiling, not a target. Most of those combinations have little or no search behind them, and the right number to build is usually between a third and a half &mdash; which is what research decides, not arithmetic.</p></details>
-      <details><summary>Will you crawl my whole site?</summary><p>Up to 20 pages on the free crawl, following your sitemap where you have one — services and service areas first, so the budget goes on the pages that answer the question. If your site is bigger than that the report says so and tells you how many it read. We score the HTML and keep none of it afterwards.</p></details>
+      <details data-aud="trade"><summary>What counts as a service area page?</summary><p>A page about one place you work &mdash; <em>/service-areas/orillia/</em> or <em>/home-builder-orillia/</em>. A service &times; area page is one service in one place, which is the combination with actual buying intent behind it and the one most sites never build.</p></details>
+      <details data-aud="shop" style="display:none"><summary>What counts as a category page?</summary><p>Any page listing products rather than selling one: <em>/collections/knives/</em>, <em>/bed-bath/bedding/pillows/</em>, or a plain <em>/knives/</em> on a store whose URLs carry no such word. We work it out from your sitemap's own shape, so a store that does not use the usual words is still read as a store.</p></details>
+      <details data-aud="trade"><summary>Why fifty-four pages? That sounds like a lot.</summary><p>Because six services multiplied by nine towns is fifty-four. It is the ceiling, not a target. Most of those combinations have little or no search behind them, and the right number to build is usually between a third and a half &mdash; which is what research decides, not arithmetic.</p></details>
+      <details data-aud="shop" style="display:none"><summary>How many articles should a store have?</summary><p>We will not tell you a number, and anyone who does is guessing. &ldquo;You need forty articles&rdquo; is arithmetic wearing a strategy's clothes. What the report prints is the count you have beside the count of products you sell, and it only raises it at all when that pair is stark enough to be a description rather than an opinion.</p></details>
+      <details data-aud="trade"><summary>Will you crawl my whole site?</summary><p>Up to 20 pages on the free crawl, following your sitemap where you have one — services and service areas first, so the budget goes on the pages that answer the question. If your site is bigger than that the report says so and tells you how many it read. We score the HTML and keep none of it afterwards.</p></details>
+      <details data-aud="shop" style="display:none"><summary>Will you crawl my whole catalogue?</summary><p>No, and on the instant version that is the point to understand: 20 pages of a 600-product store is 3% of it. We spend those 20 on your category pages and a spread of products rather than the first 20 in your sitemap, which are usually brochure pages. Structure is counted off every URL in the sitemap, so how many products you have, how many categories, and how much you publish all describe the whole site. Page quality is scored on the 20, and every figure says which of the two it is.</p></details>
       <details><summary>Does a good score mean I will rank?</summary><p>No, and any tool that tells you otherwise is selling something. A high score means the page is correctly built. Whether it ranks depends on whether it answers the search better than the ten pages already there, and no checker can measure that.</p></details>
     </div>
   </div>
@@ -412,9 +533,43 @@
   closeBtn.addEventListener('click', closeModal);
   // No backdrop close: this card holds four required fields.
 
+  /* THE PAGE AROUND THE REPORT HAS TO AGREE WITH IT.
+   *
+   * The audit forks on this answer, and for a while the page did not: a shop
+   * owner picked "Online store", got a correct catalogue report, and then
+   * scrolled down into a worked example of a home builder's service-area
+   * grid and a section that read "If you run a shop or sell online, it does
+   * not" -- telling them, after the fact, that the tool they had just used
+   * was not for them.
+   *
+   * Only the content layer moves. The title, meta description, og tags,
+   * JSON-LD and H1 are the page's SEO and stay exactly as written, so what
+   * this page ranks for is untouched and a visitor who never answers sees
+   * the page as it has always been.
+   *
+   * display rather than `hidden`: these blocks carry their own display from
+   * the stylesheet (grid, flex, inline), and setting style.display back to
+   * '' restores whatever that was, where `hidden` can be overridden by any
+   * author rule that sets display. */
+  function setAudience(kind) {
+    var want = kind === 'ecom' ? 'shop' : kind === 'hybrid' ? 'both' : 'trade';
+    [].forEach.call(document.querySelectorAll('[data-aud]'), function (el) {
+      /* "Both" is a trade that also sells: show the trade page, which is the
+       * one whose grid still applies, rather than two of everything. */
+      var show = want === 'both' ? el.dataset.aud === 'trade' : el.dataset.aud === want;
+      el.style.display = show ? '' : 'none';
+    });
+    /* The placeholder sits in the same card as the question, so a shop owner
+     * answers "Online store" and is then shown "Example Builders Ltd." in
+     * the very next field. */
+    var co = document.getElementById('sa-company');
+    if (co) co.placeholder = want === 'shop' ? 'Example Store Ltd.' : 'Example Builders Ltd.';
+  }
+
   [].forEach.call(biztype.querySelectorAll('.sa-yn'), function (b) {
     b.addEventListener('click', function () {
       profile.value = b.dataset.profile;
+      setAudience(b.dataset.profile);
       [].forEach.call(biztype.querySelectorAll('.sa-yn'), function (x) {
         x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
       });
