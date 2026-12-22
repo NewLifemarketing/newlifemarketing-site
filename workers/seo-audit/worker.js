@@ -495,13 +495,18 @@ async function audit(target, env, declaredRaw) {
       try { linked.push(new URL(m[1], origin).toString().split('#')[0]); } catch { /* skip */ }
     }
   }
-  let urls = fromMap.concat(linked);
-  let source = fromMap.length >= 2 ? (linked.length ? 'sitemap + links' : 'sitemap') : 'links';
+  const mapUrls = fromMap.urls;
+  let urls = mapUrls.concat(linked);
+  let source = mapUrls.length >= 2 ? (linked.length ? 'sitemap + links' : 'sitemap') : 'links';
 
   if (urls.length < 2) {
     urls = await fromLinks(origin, first);
     source = 'links';
   }
+  /* A crawl that never read a sitemap knows the site only through the home
+   * page's own links, which is a fraction of any real site. That is a floor
+   * too, and a louder one. */
+  const censusComplete = fromMap.complete && source !== 'links';
 
   urls = dedupe(urls).filter((u) => sameSite(u, origin));
 
@@ -527,6 +532,11 @@ async function audit(target, env, declaredRaw) {
    * can say "we read 20" but not "of 41", and "20 of 41" is the difference
    * between a partial audit and one that looks complete. */
   const discovered = urls.length;
+  /* AT LEAST, NOT EXACTLY. When a declared sitemap could not be read, or
+   * the budget ran out, `discovered` and every count drawn off it are
+   * floors. The report prints "6,000+" rather than "6,000", because the
+   * estate's own rule says missing data may not become a number. */
+  const discoveredExact = censusComplete;
   const capped = urls.length > MAX_PAGES;
   /* EVERY URL THE SITE HAS, as paths, kept whole. Two different questions are
    * being answered here and only one of them is expensive:
@@ -708,6 +718,16 @@ async function audit(target, env, declaredRaw) {
     capped,
     cap: MAX_PAGES,
     discovered,
+    /* False means `discovered`, and every structural count below it, is a
+     * FLOOR. Printing it as a total is how one site was reported at 6,464
+     * pages on one run and 326 on the next, an hour apart. */
+    discovered_exact: discoveredExact,
+    sitemaps: {
+      declared: fromMap.declared,
+      read: fromMap.read,
+      failed: fromMap.failed,
+      truncated: fromMap.truncated,
+    },
     sitemap,
     read_by: labels ? 'pages labelled by model' : read ? 'model, name matched' : 'markup rules',
     label_why: LABEL_WHY,
@@ -740,38 +760,94 @@ async function audit(target, env, declaredRaw) {
  * answers and the report used to give neither. */
 let MAP_TRIES = [];
 
+/* How many sitemap documents one crawl may fetch. The ceiling is 25 effective
+ * subrequests: robots (1), the home page (1) and MAX_PAGES leave exactly this
+ * many. It is a hard budget, not a preference. */
+const SITEMAP_FETCH_BUDGET = 3;
+/* A bound on memory, not on honesty. Hitting it marks the read partial. */
+const MAX_SITEMAP_URLS = 50000;
+
+/* WHAT THE SITE SAYS IT HAS, AND HOW MUCH OF THAT WE ACTUALLY GOT.
+ *
+ * The second half is the point, and it was missing. This used to stop as
+ * soon as it held MAX_PAGES * 2 URLs and to skip a sitemap that failed with
+ * `continue`, saying nothing either way. Both are silent, and together they
+ * made the reported page count arbitrary.
+ *
+ * Measured on a real Magento retailer whose robots.txt declares three
+ * sitemaps -- cms (21 URLs), product (6,141) and category:
+ *
+ *   one run read cms + product, hit the 40-URL break, and reported 6,464
+ *   the next run had product fail, skipped it in silence, and reported 326
+ *
+ * Same site, same hour, a twentyfold difference in a number the report
+ * prints as a fact about the business, and on the catalogue audit that same
+ * list is where "6,174 products" comes from. A number that moves like that
+ * is not a measurement.
+ *
+ * So: attempt every sitemap the site declares, within the budget, and return
+ * what was attempted against what succeeded. A caller that cannot read all
+ * of them has a FLOOR, not a total, and has to say so. */
 async function fromSitemaps(origin) {
   const robots = await get(origin + '/robots.txt', 'text/plain');
   MAP_TRIES.push(robots);
   let maps = [...String(robots.text).matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]);
+  let fromRobots = maps.length > 0;
   if (!maps.length) maps = [origin + '/sitemap.xml', origin + '/sitemap_index.xml'];
 
   const out = [];
   const seen = new Set();
-  // One level of sitemap-index recursion. Deeper is rare and every fetch is a
-  // subrequest off the ceiling.
-  for (const m of maps.slice(0, 3)) {
+  const failed = [];
+  let declared = maps.length;
+  let read = 0;
+  let spent = 0;
+  let truncated = false;
+
+  const locsIn = (text) => [...String(text).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((x) => x[1]);
+
+  for (const m of maps) {
     if (seen.has(m)) continue;
+    /* Out of budget is not the same as read, and the difference is the whole
+     * point of this function now. */
+    if (spent >= SITEMAP_FETCH_BUDGET) { truncated = true; break; }
     seen.add(m);
     const r = await get(m, 'application/xml,text/xml');
+    spent += 1;
     MAP_TRIES.push(r);
-    if (!r.ok) continue;
-    const locs = [...String(r.text).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((x) => x[1]);
+    /* The default guesses are guesses: /sitemap_index.xml missing on a site
+     * that never claimed to have one is not a failure to report. */
+    if (!r.ok) { if (fromRobots) failed.push({ url: m, status: r.status }); continue; }
+    read += 1;
+    const locs = locsIn(r.text);
     if (/<sitemapindex/i.test(r.text)) {
-      for (const child of locs.slice(0, 3)) {
+      declared += locs.length - 1;   // the index itself is not a page list
+      for (const child of locs) {
         if (seen.has(child)) continue;
+        if (spent >= SITEMAP_FETCH_BUDGET) { truncated = true; break; }
         seen.add(child);
         const c = await get(child, 'application/xml,text/xml');
-        if (!c.ok) continue;
-        out.push(...[...String(c.text).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((x) => x[1]));
-        if (out.length >= MAX_PAGES * 2) break;
+        spent += 1;
+        if (!c.ok) { failed.push({ url: child, status: c.status }); continue; }
+        read += 1;
+        out.push(...locsIn(c.text));
+        if (out.length >= MAX_SITEMAP_URLS) { truncated = true; break; }
       }
     } else {
       out.push(...locs);
     }
-    if (out.length >= MAX_PAGES * 2) break;
+    if (out.length >= MAX_SITEMAP_URLS) { truncated = true; break; }
   }
-  return out;
+
+  return {
+    urls: out,
+    /* `complete` is the only field a caller should branch on. False means the
+     * URL list is a floor and no total drawn from it may be stated as one. */
+    complete: !truncated && failed.length === 0 && read > 0,
+    declared,
+    read,
+    failed,
+    truncated,
+  };
 }
 
 /* SAY WHICH FAILURE IT WAS.
@@ -2217,4 +2293,4 @@ const titleise = (s) => String(s).replace(/[-_]+/g, ' ')
  * call, and the only way to find out what it chose was to run a real crawl
  * against a real site. test-sampling.mjs exercises them directly.
  * ------------------------------------------------------------------------ */
-export { pathKind, kindOf, census, spread, pickForCatalogue };
+export { pathKind, kindOf, census, spread, pickForCatalogue, fromSitemaps };
