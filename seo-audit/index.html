@@ -816,6 +816,10 @@
   }
 
   function reportHtml(score, bands, rows, areas, money, built, cells, nServices, unread, areaOwn, ownS, ownA, totalBuilt, totalPages, cen) {
+    /* Every structural number comes off the same URL list, so every one of
+     * them is a floor when that list is. One helper, so none gets missed. */
+    var exact = audit.discovered_exact !== false;
+    var atLeast = function (n) { return exact ? String(n) : String(n) + '+'; };
     // One cell, one renderer -- the grid, the service column and the area row
     // all mean the same four things and must not drift apart.
     var cellHtml = function (c) {
@@ -832,12 +836,33 @@
        declared out loud rather than explained afterwards. */
     if (audit.capped) {
       h += '<div class="sa-promise" role="note"><strong>We read '
-        + audit.crawled + ' of your ' + (audit.discovered || audit.crawled) + ' pages.</strong> '
+        + audit.crawled + ' of your ' + atLeast(audit.discovered || audit.crawled) + ' pages.</strong> '
         + 'This instant version stops at ' + (audit.cap || 20) + ' — '
         + (cen ? 'category pages and a sample of products first' : 'services and service areas first') + '. '
-        + 'We are running the full audit on all ' + (audit.discovered || audit.crawled)
+        + 'We are running the full audit on all ' + atLeast(audit.discovered || audit.crawled)
         + ' and will email it to you shortly. Until then, treat anything marked missing '
         + 'below as <em>not found yet</em> rather than <em>not built</em>.</div>';
+    }
+    /* WHEN THE PAGE COUNT IS A FLOOR, SAY SO FIRST.
+     *
+     * A sitemap the site declared and we could not read takes its pages
+     * with it, silently. One retailer reported 6,464 pages on one run and
+     * 326 an hour later, because its product sitemap 403'd the second time
+     * and was skipped without a word. Everything structural below comes off
+     * that list, so a quiet gap there is a quiet gap in every number. */
+    if (audit.discovered_exact === false) {
+      var sm = audit.sitemaps || {};
+      h += '<div class="sa-preview-note" role="alert"><strong>We could not read all of your sitemap.</strong> '
+        + (sm.failed && sm.failed.length
+            ? 'Your site lists ' + sm.declared + ' sitemap' + (sm.declared === 1 ? '' : 's')
+              + ' and ' + sm.failed.length + ' of them would not load for us'
+              + (sm.failed[0] && sm.failed[0].status ? ' (' + sm.failed[0].status + ')' : '') + '. '
+            : sm.truncated
+              ? 'Your site lists ' + sm.declared + ' sitemaps and this instant version reads '
+                + sm.read + ' of them. '
+              : 'We worked from the links on your home page instead. ')
+        + 'So every page count below is <em>at least</em> that many, not exactly. '
+        + 'The full audit reads all of them.</div>';
     }
     /* Say it before the score. A run that could not read the pages gives a
        thinner, worse report, and one that looks exactly like a good one is
@@ -869,9 +894,11 @@
          * headline and it is nonsense here -- the question is whether the
          * pages it already has can rank, and whether anything on the site
          * competes before somebody has decided what to buy. */
-        ? '<p class="sa-big">' + cen.product + ' products across ' + cen.collection + ' category pages.</p>'
-          + '<p><strong>' + (cen.article || 0) + ' article' + ((cen.article || 0) === 1 ? '' : 's')
-          + '</strong> against ' + cen.product + ' product pages. A product page competes at the moment '
+        ? '<p class="sa-big">' + atLeast(cen.product) + ' products across '
+          + atLeast(cen.collection) + ' category pages.</p>'
+          + '<p><strong>' + (cen.article || 0) + (exact ? '' : '+') + ' article'
+          + ((cen.article || 0) === 1 ? '' : 's')
+          + '</strong> against ' + atLeast(cen.product) + ' product pages. A product page competes at the moment '
           + 'somebody has already decided what to buy, which is where you are up against Amazon and the '
           + 'manufacturer. Articles and guides compete while they are still deciding, and that is the half '
           + 'of the search a specialist wins.</p></div></div>'
@@ -957,15 +984,15 @@
         + '<em>vintage hockey cards</em>, not one card.</p>'
         + '<div class="sa-bands">'
         + '<div class="sa-bandcard"><p class="sa-bandlabel">Product pages</p>'
-        + '<p class="sa-bandval">' + cen.product + '</p>'
-        + '<p class="sa-bandnote">' + readProds + ' of them read and graded here, '
-        + covPc + '% of the catalogue</p></div>'
+        + '<p class="sa-bandval">' + atLeast(cen.product) + '</p>'
+        + '<p class="sa-bandnote">' + readProds + ' of them read and graded here'
+        + (exact ? ', ' + covPc + '% of the catalogue' : '') + '</p></div>'
         + '<div class="sa-bandcard"><p class="sa-bandlabel">Category pages</p>'
-        + '<p class="sa-bandval">' + cen.collection + '</p>'
+        + '<p class="sa-bandval">' + atLeast(cen.collection) + '</p>'
         + '<p class="sa-bandnote">' + readCols + ' read. These are the pages that catch how people '
         + 'actually search</p></div>'
         + '<div class="sa-bandcard"><p class="sa-bandlabel">Pages found</p>'
-        + '<p class="sa-bandval">' + (cen.total || 0) + '</p>'
+        + '<p class="sa-bandval">' + atLeast(cen.total || 0) + '</p>'
         + '<p class="sa-bandnote">' + (audit.crawled || 0) + ' read on the free crawl</p></div>'
         + '</div>';
 
