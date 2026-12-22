@@ -1472,7 +1472,41 @@
       (byWeek[k] = byWeek[k] || []).push(r);
     });
 
-    var weeks = Object.keys(byWeek).map(function (k) { return foldDays(byWeek[k]); });
+    /* THE WEEK IN PROGRESS IS LEFT OUT.
+
+       Days arrive the night after they happen, so the current week is always
+       part of a week. On a Tuesday it would be Monday alone, and because it is
+       the newest period it would be the one a client lands on: one day's spend
+       shown as the period, against a full week before it, with a cheerful
+       "down 86% vs prev" under it. Both numbers would be true and the
+       comparison nonsense.
+
+       A week shows once its Sunday has passed. Days are still collected every
+       night and nothing is thrown away - the week simply appears when it is a
+       week. Older weeks are kept even if short, because a short week at the
+       start of history is all there ever was of it. */
+    var todayIso = new Date().toISOString().slice(0, 10);
+    var weeks = Object.keys(byWeek)
+      .filter(function (monday) {
+        var sunday = new Date(monday + "T00:00:00Z");
+        sunday.setUTCDate(sunday.getUTCDate() + 6);
+        return sunday.toISOString().slice(0, 10) < todayIso;
+      })
+      .map(function (k) { return foldDays(byWeek[k]); });
+
+    /* A seven-day row covering ground the daily rows already cover is a
+       leftover from the day the collectors changed over, and showing it would
+       put "Dec 15 - Dec 21" in the list beside the very days it is made of.
+       Older spans are real history from before daily collection and stay. */
+    var firstDay = null;
+    Object.keys(byWeek).forEach(function (k) {
+      byWeek[k].forEach(function (d) {
+        if (!firstDay || d.period_start < firstDay) firstDay = d.period_start;
+      });
+    });
+    if (firstDay) {
+      spans = spans.filter(function (r) { return r.period_end < firstDay; });
+    }
 
     return weeks.concat(spans).sort(function (a, b) {
       if (a.period_end === b.period_end) return a.period_start < b.period_start ? 1 : -1;
