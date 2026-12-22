@@ -674,6 +674,16 @@ async function audit(target, env, declaredRaw) {
    * receives the list cannot print it. What is NOT emptied is `services` -- a
    * shop really can sell services, and grading and live breaks are two of
    * them on the site this was measured against. */
+  /* EVERY PAGE CARRIES WHAT THE CRAWL DECIDED IT IS.
+   *
+   * Without this the report has to work it out again from the URL, and the
+   * first version of the public page did exactly that with a Shopify-shaped
+   * regex: on the flat-URL Magento store it matched nothing, so the report
+   * said "Category H1s 0 / 0" underneath a heading announcing 273 category
+   * pages. The crawl writes, the template reads -- the same rule that keeps
+   * the PDF and the screen agreeing. */
+  for (const p of good) p.ckind = kindOf(p.url, shape.flat);
+
   const areasOut = asCatalogue ? [] : grid.areas;
   const cellsOut = asCatalogue ? null : (grid.cells || null);
 
