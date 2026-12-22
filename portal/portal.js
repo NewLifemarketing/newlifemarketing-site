@@ -1284,15 +1284,213 @@
     });
   }
 
+  /* ---------------- days into weeks ----------------
+
+     THE COLLECTORS NOW STORE ONE ROW PER DAY. Before 2026-12-22 a row was the
+     seven days ending the day before it was written, and this page could show
+     a stored row as a period directly. It cannot any more: a straight list of
+     daily rows would fill the period dropdown with yesterday, the day before
+     and the day before that, and every "vs previous" would compare one day
+     with one other day.
+
+     So days are rolled into calendar weeks here, Monday to Sunday, and the
+     rest of this file carries on receiving week-shaped rows exactly as it did.
+
+     THE OLD ROWS ARE STILL THERE and are not touched. A row whose
+     period_start differs from its period_end already covers a span and is
+     passed through as its own period. The two shapes are told apart by their
+     own dates, never by how old they are.
+
+     ADDING DAYS UP IS NOT ONE RULE. Three kinds of column behave differently
+     and treating them alike is how a portal ends up showing a 700% click
+     rate:
+
+       * COUNTS AND MONEY add up. Clicks, cost, impressions, sessions.
+       * RATES AND AVERAGES DO NOT. The week's click rate is the week's clicks
+         over the week's impressions, which is not the average of seven daily
+         rates — a day with two impressions would otherwise count as much as a
+         day with two thousand. Each one is rebuilt from the two columns it
+         came from.
+       * SOME CANNOT BE REBUILT AT ALL, because the number they are made from
+         is not stored. Those are left out of a rolled-up week rather than
+         approximated. An absent metric is already handled everywhere here; a
+         plausible wrong one is not.
+
+     Visitor counts are summed, which overcounts anybody who came back on a
+     second day. That was Rudy's decision on 2026-12-22, asked and answered,
+     and it is written down here so it is never mistaken for an oversight. */
+
+  var SUM_COLUMNS = [
+    "google_clicks", "google_cost", "google_conversions", "google_impr",
+    "gsc_total_clicks", "gsc_total_impressions", "gsc_generative_ai_impressions",
+    "meta_amount_spent", "meta_impressions", "meta_results", "meta_reach",
+    "meta_clicks_all", "meta_link_clicks", "meta_unique_clicks_all",
+    "meta_unique_link_clicks",
+    "ga4_sessions", "ga4_views", "ga4_engaged_sessions", "ga4_event_count",
+    "ga4_key_events", "ga4_active_users", "ga4_total_users", "ga4_new_users",
+    "ga4_returning_users", "ga4_form_submissions"
+  ];
+
+  /* num / den, times scale. Computed from the SUMMED columns, so the week's
+     own totals decide the week's rate. */
+  var DERIVED_COLUMNS = {
+    google_ctr:        { num: "google_clicks", den: "google_impr", scale: 100, dp: 2 },
+    google_avg_cpc:    { num: "google_cost", den: "google_clicks", dp: 2 },
+    google_conv_rate:  { num: "google_conversions", den: "google_clicks", scale: 100, dp: 2 },
+    gsc_average_ctr:   { num: "gsc_total_clicks", den: "gsc_total_impressions", scale: 100, dp: 1 },
+    meta_ctr_all:      { num: "meta_clicks_all", den: "meta_impressions", scale: 100, dp: 2 },
+    meta_cpc_all:      { num: "meta_amount_spent", den: "meta_clicks_all", dp: 2 },
+    meta_ctr_link_click_through_rate: { num: "meta_link_clicks", den: "meta_impressions", scale: 100, dp: 2 },
+    meta_cpc_cost_per_link_click:     { num: "meta_amount_spent", den: "meta_link_clicks", dp: 2 },
+    meta_cpm_cost_per_1_000_impressions: { num: "meta_amount_spent", den: "meta_impressions", scale: 1000, dp: 2 },
+    meta_cost_per_result:             { num: "meta_amount_spent", den: "meta_results", dp: 2 },
+    meta_cost_per_unique_click_all:   { num: "meta_amount_spent", den: "meta_unique_clicks_all", dp: 2 },
+    meta_unique_ctr_all:              { num: "meta_unique_clicks_all", den: "meta_reach", scale: 100, dp: 2 },
+    meta_unique_ctr_link_click_through_rate: { num: "meta_unique_link_clicks", den: "meta_reach", scale: 100, dp: 2 },
+    meta_frequency:    { num: "meta_impressions", den: "meta_reach", dp: 2 },
+    ga4_engagement_rate:    { num: "ga4_engaged_sessions", den: "ga4_sessions", scale: 100, dp: 1 },
+    ga4_views_per_session:  { num: "ga4_views", den: "ga4_sessions", dp: 2 },
+    ga4_sessions_per_active_user: { num: "ga4_sessions", den: "ga4_active_users", dp: 2 }
+  };
+
+  /* Weighted by the column that says how much each day counted for. An average
+     position over a week is the position every impression saw, not the mean of
+     seven daily averages. */
+  var WEIGHTED_COLUMNS = {
+    gsc_average_position: { weight: "gsc_total_impressions", dp: 1 }
+  };
+
+  /* Bounce rate is whatever engagement rate is not. Stored that way by the
+     collector and rebuilt that way here, so the pair can never disagree. */
+  var COMPLEMENT_COLUMNS = { ga4_bounce_rate: "ga4_engagement_rate" };
+
+  /* Stored per day and genuinely not rebuildable for a week, because what they
+     are made of is not stored:
+       ga4_average_engagement_time_per_active_user - needs total engagement
+         seconds, which is never written to a column.
+       ga4_session_key_event_rate - GA4 counts SESSIONS THAT HAD a key event,
+         not key events; dividing events by sessions is a different number that
+         would look like the same one.
+     Left out of a rolled-up week on purpose. */
+
+  function mondayOf(iso) {
+    var d = new Date(iso + "T00:00:00Z");
+    var dow = d.getUTCDay();              /* 0 Sun .. 6 Sat */
+    d.setUTCDate(d.getUTCDate() - ((dow + 6) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function round(n, dp) {
+    var f = Math.pow(10, dp == null ? 2 : dp);
+    return Math.round(n * f) / f;
+  }
+
+  /* One week's row, built from the days in it. */
+  function foldDays(days) {
+    days = days.slice().sort(function (a, b) {
+      return a.period_start < b.period_start ? -1 : 1;
+    });
+
+    var out = {
+      client_id: days[0].client_id,
+      period_start: days[0].period_start,
+      period_end: days[days.length - 1].period_end,
+      report_date: days[days.length - 1].report_date,
+      days_counted: days.length
+    };
+
+    /* sources_ok is what worked on ANY day of the week; sources_failed keeps
+       the reason from the most recent day that failed, so a week where one day
+       went wrong still explains itself. */
+    var okSet = {}, failed = {};
+    days.forEach(function (d) {
+      (d.sources_ok || []).forEach(function (k) { okSet[k] = true; });
+      Object.keys(d.sources_failed || {}).forEach(function (k) {
+        failed[k] = d.sources_failed[k];
+      });
+    });
+    Object.keys(okSet).forEach(function (k) { delete failed[k]; });
+    out.sources_ok = Object.keys(okSet);
+    out.sources_failed = failed;
+
+    /* Search Console covers its own shifted window; carry the real edges. */
+    var withGsc = days.filter(function (d) { return d.gsc_period_start; });
+    if (withGsc.length) {
+      out.gsc_period_start = withGsc[0].gsc_period_start;
+      out.gsc_period_end = withGsc[withGsc.length - 1].gsc_period_end;
+    }
+
+    /* A column with no value on any day stays absent, which is not the same as
+       nothing happening. Only days that actually carry the column count. */
+    SUM_COLUMNS.forEach(function (col) {
+      var total = null;
+      days.forEach(function (d) {
+        var v = d[col];
+        if (v === null || v === undefined || v === "") return;
+        v = Number(v);
+        if (!isFinite(v)) return;
+        total = (total === null ? 0 : total) + v;
+      });
+      if (total !== null) out[col] = round(total, 2);
+    });
+
+    Object.keys(DERIVED_COLUMNS).forEach(function (col) {
+      var r = DERIVED_COLUMNS[col];
+      var num = out[r.num], den = out[r.den];
+      if (num == null || den == null || !den) return;
+      out[col] = round((num / den) * (r.scale || 1), r.dp);
+    });
+
+    Object.keys(WEIGHTED_COLUMNS).forEach(function (col) {
+      var r = WEIGHTED_COLUMNS[col];
+      var top = 0, bottom = 0;
+      days.forEach(function (d) {
+        var v = d[col], w = d[r.weight];
+        if (v == null || w == null) return;
+        v = Number(v); w = Number(w);
+        if (!isFinite(v) || !isFinite(w) || w <= 0) return;
+        top += v * w; bottom += w;
+      });
+      if (bottom > 0) out[col] = round(top / bottom, r.dp);
+    });
+
+    Object.keys(COMPLEMENT_COLUMNS).forEach(function (col) {
+      var other = out[COMPLEMENT_COLUMNS[col]];
+      if (other != null) out[col] = round(100 - other, 1);
+    });
+
+    return out;
+  }
+
+  /* Daily rows become weeks; anything already covering a span is left alone. */
+  function rollUp(rows) {
+    var spans = [], byWeek = {};
+    rows.forEach(function (r) {
+      if (!r.period_start || !r.period_end) return;
+      if (r.period_start !== r.period_end) { spans.push(r); return; }
+      var k = mondayOf(r.period_start);
+      (byWeek[k] = byWeek[k] || []).push(r);
+    });
+
+    var weeks = Object.keys(byWeek).map(function (k) { return foldDays(byWeek[k]); });
+
+    return weeks.concat(spans).sort(function (a, b) {
+      if (a.period_end === b.period_end) return a.period_start < b.period_start ? 1 : -1;
+      return a.period_end < b.period_end ? 1 : -1;
+    });
+  }
+
   function loadMetricWeeks() {
     if (!ctx || !ctx.clientId) { metricWeeks = []; return Promise.resolve([]); }
+    /* Daily rows, so the limit is in days now. 400 is a bit over a year, and
+       the roll-up turns them into about 57 weeks. */
     return ctx.sb.from("client_weekly_metrics")
       .select("*")
       .eq("client_id", ctx.clientId)
       .order("report_date", { ascending: false })
-      .limit(26)
+      .limit(400)
       .then(function (r) {
-        metricWeeks = (r && r.data) || [];
+        metricWeeks = rollUp((r && r.data) || []);
         return metricWeeks;
       })
       .catch(function () { metricWeeks = []; return []; });
