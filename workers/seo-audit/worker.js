@@ -51,6 +51,106 @@ const CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 6000;
 const UA = 'NewLifeSEOAudit/1.0 (+https://newlifemarketing.ca/seo-audit/)';
 
+/* ---------------------------------------------------------------------------
+ * IS THIS A CATALOGUE? A RESTATEMENT, AND IT IS THE SAME DEBT AS SLOTS.
+ *
+ * seo-system's optimization/seo-audit/scripts/profile-gate.mjs is the source
+ * of truth for this grammar and for the two thresholds below. A Worker cannot
+ * import from that repo, so this is a restatement and it WILL drift. Anybody
+ * changing one changes the other. The gate carries the same warning pointing
+ * back here, and it records a disagreement rather than silently preferring
+ * its own answer, so drift surfaces in a run report instead of in a client's
+ * PDF.
+ *
+ * What it is FOR here is narrower than what the gate does. The gate decides
+ * which audit gets written. This decides which twenty pages are worth
+ * fetching, which has to happen before anything has been read.
+ * ------------------------------------------------------------------------ */
+const PRODUCT_SEGMENTS = new Set(['products', 'product', 'item', 'catalog', 'store', 'p']);
+const COLLECTION_SEGMENTS = new Set([
+  'collections', 'collection', 'categories', 'category', 'product-category',
+  'product-tag', 'shop', 'catalogsearch', 'brands', 'brand', 'range',
+]);
+const TRANSACTION_SEGMENTS = new Set([
+  'cart', 'checkout', 'basket', 'bag', 'my-account', 'account', 'order-tracking', 'orders',
+]);
+/* Tag, category, author and pagination URLs look exactly like posts in a
+ * sitemap and are not posts. Counting them turned four articles into five on
+ * the first real shop, and on a WordPress blog with tags it is the difference
+ * between "no content programme" and "a healthy one" -- it inverts the
+ * finding rather than nudging it. Same list as content-inventory.mjs in
+ * seo-system; change both. */
+const ARCHIVE_SEGMENTS = new Set([
+  'tagged', 'tag', 'tags', 'category', 'categories', 'author', 'authors',
+  'archive', 'archives', 'page', 'feed', 'rss', 'amp', 'print',
+]);
+const CONTENT_SEGMENTS = new Set([
+  'blog', 'blogs', 'news', 'article', 'articles', 'guide', 'guides',
+  'resource', 'resources', 'learn', 'insights', 'posts', 'stories', 'journal',
+]);
+/* Pages a shop has that are neither catalogue nor editorial, and that the
+ * audit genuinely wants to see: they carry the NAP and the trust signals. */
+const KEY_PAGE = /^(contact|about|about-us|locations?|stores?|visit|shipping|delivery|returns|faq|help)$/i;
+
+/* Below twenty products, or below a third of the site, the catalogue is not
+ * the main event and a shop is audited as the business it mostly is. Matches
+ * profile-gate.mjs; change both. */
+const CATALOGUE_FLOOR = 20;
+const CATALOGUE_SHARE = 0.3;
+
+function pathKind(pathname) {
+  const segs = String(pathname || '').split('?')[0].split('#')[0]
+    .split('/').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!segs.length) return 'home';
+  for (const seg of segs) if (TRANSACTION_SEGMENTS.has(seg)) return 'transaction';
+  /* Read the LAST match, not the first: Shopify's
+   * /collections/<c>/products/<p> is a product reached through a collection,
+   * and counting it as a collection overstates the thing shops are short of. */
+  let kind = null;
+  for (const seg of segs) {
+    if (PRODUCT_SEGMENTS.has(seg)) kind = 'product';
+    else if (COLLECTION_SEGMENTS.has(seg)) kind = 'collection';
+  }
+  if (kind) return kind;
+  if (CONTENT_SEGMENTS.has(segs[0])) {
+    /* An archive anywhere below the root makes the whole URL an archive,
+     * and so does a trailing page number. */
+    for (const seg of segs.slice(1)) if (ARCHIVE_SEGMENTS.has(seg)) return 'archive';
+    if (/^\d+$/.test(segs[segs.length - 1]) && segs.length > 2) return 'archive';
+    /* Shopify names the blog itself: /blogs/news is the HUB and
+     * /blogs/news/<slug> are its articles. Read naively, the hub counts as a
+     * post -- which fills the one article slot with an index page and leaves
+     * the hub slot empty, so the crawl reads no real article at all. Same
+     * rule as content-inventory.mjs in seo-system; change both. */
+    if (segs[0] === 'blogs') return segs.length > 2 ? 'article' : 'content-hub';
+    return segs.length > 1 ? 'article' : 'content-hub';
+  }
+  if (segs.length === 1 && KEY_PAGE.test(segs[0])) return 'key';
+  if (segs.length === 2 && segs[0] === 'pages' && KEY_PAGE.test(segs[1])) return 'key';
+  return 'other';
+}
+
+function census(paths) {
+  const c = { home: 0, product: 0, collection: 0, transaction: 0, article: 0,
+    'content-hub': 0, archive: 0, key: 0, other: 0 };
+  for (const u of paths) c[pathKind(u)] += 1;
+  const total = paths.length || 1;
+  const catalogue = c.product + c.collection;
+  return {
+    ...c, catalogue, total,
+    share: Math.round((catalogue / total) * 1000) / 1000,
+    is_catalogue: catalogue >= CATALOGUE_FLOOR && (catalogue / total) >= CATALOGUE_SHARE,
+  };
+}
+
+/* What the visitor said they are, if they said anything. The form asks; the
+ * crawl decides when they pick "not sure", which is the default. */
+const DECLARED = {
+  service: 'local_service', local_service: 'local_service',
+  ecom: 'ecommerce', ecommerce: 'ecommerce',
+  hybrid: 'hybrid', both: 'hybrid',
+};
+
 const ALLOWED_ORIGINS = [
   'https://newlifemarketing.ca',
   'https://www.newlifemarketing.ca',
@@ -99,7 +199,7 @@ export default {
      * are the ones doing real work. */
 
     try {
-      const result = await audit(target, env);
+      const result = await audit(target, env, body.profile);
 
       const lead = {
         website: target.origin,
@@ -108,6 +208,11 @@ export default {
         email: String(body.email || '').slice(0, 200),
         phone: String(body.phone || '').slice(0, 60),
         is_owner: body.is_owner === 'yes' ? 'yes' : body.is_owner === 'no' ? 'no' : '',
+        /* The visitor's own answer to the first question, kept on the lead:
+         * it is the single most useful qualifier on the form and sales reads
+         * it before the report. */
+        business_type: (result.profile && result.profile.declared) || '',
+        sampled_as: (result.profile && result.profile.sampled_as) || '',
         at: new Date().toISOString(),
         pages_crawled: result.crawled,
         pages_found: result.discovered,
@@ -190,7 +295,74 @@ async function get(url, accept) {
 }
 
 // ------------------------------------------------------------------ crawl --
-async function audit(target, env) {
+/* Spread k picks evenly across a list instead of taking the first k.
+ * Alphabetical order is not a sample: the first six products of a card shop
+ * are six variations on the same thing, and reading them tells you about one
+ * corner of the catalogue. An even stride costs nothing and covers it. */
+function spread(list, k) {
+  if (k <= 0 || !list.length) return [];
+  if (list.length <= k) return list.slice();
+  /* k of 1 divides by k-1 and lands on list[NaN], which is undefined, which
+   * becomes a fetch of the string "undefined". Caught by the test the first
+   * time it ran: the single article slot was filling with nothing. */
+  if (k === 1) return [list[0]];
+  const out = [];
+  for (let i = 0; i < k; i++) out.push(list[Math.round((i * (list.length - 1)) / (k - 1))]);
+  return [...new Set(out)];
+}
+
+/* WHICH TWENTY PAGES, ON A CATALOGUE.
+ *
+ * The rank-then-slice below this is right for a trade, where twenty pages is
+ * most of the site and the question is "did they build a page per service".
+ * On a shop it spends the whole budget on whatever sorts first. Measured on a
+ * real 716-page card shop: sixteen brochure pages, three products and a blog
+ * index, so the audit graded three of six hundred and seventy product pages
+ * and said nothing about the catalogue at all.
+ *
+ * The strata are chosen by what each kind of page can tell you. Collections
+ * get the largest share because they are the money pages of a shop and the
+ * ones most often left as a bare grid of tiles. Products get a strided sample
+ * because the failure there is systemic -- one templated meta description
+ * across the catalogue -- so six spread across the range answer the question
+ * that six consecutive ones cannot. Key pages carry the NAP. One article
+ * tells you whether the content is real.
+ *
+ * Unused budget flows on, so a shop with four collections does not waste
+ * four slots. */
+function pickForCatalogue(urls, budget) {
+  const by = { home: [], collection: [], product: [], key: [], article: [], 'content-hub': [], other: [], transaction: [] };
+  for (const u of urls) {
+    let k;
+    try { k = pathKind(new URL(u).pathname); } catch { k = 'other'; }
+    (by[k] || by.other).push(u);
+  }
+  const PLAN = [
+    ['home', 1], ['collection', 8], ['product', 6], ['key', 3], ['article', 1], ['content-hub', 1],
+  ];
+  const picked = [];
+  let spare = 0;
+  for (const [kind, want] of PLAN) {
+    const take = Math.min(want + spare, by[kind].length);
+    /* Home and the hubs are not sampled: there is one of each and it is the
+     * one you want. Everything else is strided. */
+    picked.push(...(kind === 'home' || kind === 'content-hub'
+      ? by[kind].slice(0, take) : spread(by[kind], take)));
+    spare = Math.max(0, want + spare - take);
+  }
+  /* Whatever is left over goes to pages of no particular kind, shallowest
+   * first, and then to more products -- never to cart or checkout, which
+   * cannot rank and are a finding rather than a page to grade. */
+  const rest = [...by.other].sort((a, b) => a.length - b.length);
+  const seen = new Set(picked);
+  for (const u of [...rest, ...by.product, ...by.collection, ...by.article]) {
+    if (picked.length >= budget) break;
+    if (!seen.has(u)) { picked.push(u); seen.add(u); }
+  }
+  return picked.slice(0, budget);
+}
+
+async function audit(target, env, declaredRaw) {
   SVC_DROPPED = [];
   MAP_TRIES = [];
   BRAND_FROM_HOST = String(target.hostname).replace(/^www\./i, '').split('.')[0] || '';
@@ -265,7 +437,9 @@ async function audit(target, env) {
     if (seg.length === 0) return 0;                                    // home
     if (/^services?$/i.test(seg[0])) return seg.length > 1 ? 1 : 2;    // service pages
     if (AREA_WORDS.test(seg[0])) return seg.length > 1 ? 1 : 2;        // area pages
-    if (/^(blog|news|article|articles|post|posts|tag|tags|category|categories|author)$/i.test(seg[0])) return 9;
+    /* `blogs` plural was missing, and it is Shopify's own: every /blogs/*
+     * URL therefore ranked as a money page and ate crawl budget on a shop. */
+    if (/^(blog|blogs|news|article|articles|post|posts|tag|tags|category|categories|author)$/i.test(seg[0])) return 9;
     if (NOT_A_SERVICE.test(seg[0])) return 7;   // furniture and theme demos, last
     return 3 + Math.min(seg.length - 1, 3);                            // money-ish, shallow first
   };
@@ -288,7 +462,20 @@ async function audit(target, env) {
    * sells the service. Most of DMT's grid was being reported as unbuilt when
    * it was built and merely unread. */
   const sitemap = [...new Set(urls.map((u) => { try { return new URL(u).pathname; } catch { return null; } }).filter(Boolean))];
-  urls = urls.slice(0, MAX_PAGES);
+
+  /* WHICH KIND OF SITE, DECIDED BEFORE THE BUDGET IS SPENT.
+   *
+   * It has to happen here and not after the crawl, because it changes which
+   * pages get fetched and there is no second chance at that. The visitor's
+   * own answer wins where they gave one; "not sure" is the form's default and
+   * the census decides. */
+  const declared = DECLARED[String(declaredRaw || '').toLowerCase().trim()] || null;
+  const shape = census(sitemap);
+  const asCatalogue = declared
+    ? (declared === 'ecommerce' || declared === 'hybrid')
+    : shape.is_catalogue;
+
+  urls = asCatalogue ? pickForCatalogue(urls, MAX_PAGES) : urls.slice(0, MAX_PAGES);
   // The home page is the one URL that must be in every crawl.
   const homeIn = urls.some((u) => { try { return new URL(u).pathname.replace(/\/+$/, '') === ''; } catch { return false; } });
   if (!homeIn) urls.unshift(origin + '/');
@@ -395,9 +582,39 @@ async function audit(target, env) {
       if (!read.notPlaces || !read.notPlaces.has(String(a.name).toLowerCase())) add(a.name, a.from);
     }
   }
+  /* ON A CATALOGUE, `areas` AND `cells` ARE NOISE AND ARE EMPTIED HERE.
+   *
+   * The area reader looks for proper nouns a business says it serves. Pointed
+   * at a card shop it returned Solgaleo, Squishmallows, Toploaders and Hange
+   * -- a Pokemon, a plush-toy brand, a card supply and an anime character --
+   * as towns, and the report offered to build a landing page for each. It was
+   * reading exactly as designed against input it had never been shown.
+   *
+   * seo-system's audit already ignores these fields on a catalogue, so this
+   * is belt and braces, and it is worth having both: the free report on the
+   * public page reads this response directly, and anything that never
+   * receives the list cannot print it. What is NOT emptied is `services` -- a
+   * shop really can sell services, and grading and live breaks are two of
+   * them on the site this was measured against. */
+  const areasOut = asCatalogue ? [] : grid.areas;
+  const cellsOut = asCatalogue ? null : (grid.cells || null);
+
   return {
     origin,
     discovered_by: source,
+    /* WHAT KIND OF BUSINESS, AND HOW WE KNOW. Read by the public report to
+     * decide which of the two it is rendering, and carried into the JSON so
+     * seo-system can see what this crawl believed. The gate over there is
+     * still the authority on the verdict; when the two disagree it records
+     * the disagreement rather than quietly preferring itself. */
+    profile: {
+      value: declared || (shape.is_catalogue ? 'ecommerce' : null),
+      source: declared ? 'declared' : (shape.is_catalogue ? 'inferred' : 'inferred'),
+      declared,
+      sampled_as: asCatalogue ? 'catalogue' : 'service',
+      census: shape,
+      areas_suppressed: asCatalogue && grid.areas.length > 0 ? grid.areas.length : 0,
+    },
     crawled: good.length,
     failed: pages.length - good.length,
     capped,
@@ -413,7 +630,7 @@ async function audit(target, env) {
      * travels with the report and the page says it on screen. */
     degraded: labels ? null : (LABEL_WHY || 'the reader was unavailable'),
     // Which page is which cell, read off the pages themselves.
-    cells: grid.cells || null,
+    cells: cellsOut,
     /* The pages that could not be read, with their status. Silent drops are
      * what let 17 failed fetches read as "nine towns you never built". */
     subrequests: SUBREQ,
@@ -425,7 +642,7 @@ async function audit(target, env) {
       phone: good.some((p) => p.nap && p.nap.phone),
     },
     services: grid.services,
-    areas: grid.areas,
+    areas: areasOut,
     pages: good,
   };
 }
@@ -1902,3 +2119,14 @@ function detectGrid(pages, homeHtml, sitemapPaths, hubHtml, read, pre, linkText)
 
 const titleise = (s) => String(s).replace(/[-_]+/g, ' ')
   .replace(/\b([a-z])/g, (m, c) => c.toUpperCase()).trim();
+
+/* ---------------------------------------------------------------------------
+ * EXPORTED FOR THE TESTS, AND FOR NO OTHER REASON.
+ *
+ * Wrangler only looks for the default export, so these cost nothing at
+ * runtime. They exist because which twenty pages get fetched is a decision
+ * nothing could previously see: it happened inside audit(), behind a network
+ * call, and the only way to find out what it chose was to run a real crawl
+ * against a real site. test-sampling.mjs exercises them directly.
+ * ------------------------------------------------------------------------ */
+export { pathKind, census, spread, pickForCatalogue };

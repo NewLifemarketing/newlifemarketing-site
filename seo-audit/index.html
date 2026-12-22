@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.min.css?v=f1d40154">
-<link rel="stylesheet" href="/css/seo-audit-v1.min.css?v=20dfec6c">
+<link rel="stylesheet" href="/css/seo-audit-v1.min.css?v=326ba8c7">
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["LocalBusiness", "MarketingAgency"], "name": "NewLife Marketing", "url": "https://newlifemarketing.ca", "email": "contact@newlifemarketing.ca", "telephone": "+1-705-302-1097", "foundingDate": "2022", "slogan": "Disruptive Ads. Relentless ROI.", "description": "NewLife Marketing is a full-service digital marketing agency based in Barrie, Ontario, working with clients worldwide, paid ads (Meta & Google), SEO, social media, in-house video production and CRM builds.", "address": {"@type": "PostalAddress", "streetAddress": "70 Bearberry Rd", "addressLocality": "Minesing", "addressRegion": "ON", "postalCode": "L9X 2E1", "addressCountry": "CA"}, "areaServed": "Worldwide", "sameAs": ["https://www.facebook.com/profile.php?id=61556647865792", "https://www.instagram.com/newlifemarketing_/", "https://youtube.com/@newlifemarketing7", "https://www.tiktok.com/@newlifemarket1ng"], "aggregateRating": {"@type": "AggregateRating", "ratingValue": "5.0", "reviewCount": "8"}, "review": [{"@type": "Review", "author": {"@type": "Person", "name": "Brandi Gordon"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Darren Johnson"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Kanto Legend"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Adampaws"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Brandi Gordon"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Aaron Bowman"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}, {"@type": "Review", "author": {"@type": "Person", "name": "Frank Crocco"}, "reviewRating": {"@type": "Rating", "ratingValue": "5"}}], "image": "https://newlifemarketing.ca/assets/office/office-drone.jpg"}</script>
 <script defer src="/js/tracking.min.js?v=c92c8cac"></script>
@@ -279,6 +279,27 @@
     <form id="sa-details" novalidate>
       <input type="hidden" name="is_owner" id="sa-owner" value="">
 
+      <input type="hidden" name="profile" id="sa-profile" value="">
+
+      <!-- THE FIRST QUESTION, AND IT CHANGES THE WHOLE AUDIT.
+           A service business is graded on whether it has a page per service
+           and per town. A shop is graded on its categories, its products and
+           how much it publishes. Those share almost no checks, and getting it
+           wrong is not a near miss: run as a service business, a card shop
+           was told it had thirty-four "service areas" including Solgaleo and
+           Squishmallows, and offered a landing page for each.
+           The crawl can usually tell from the URLs. Asking is better: it is
+           one tap, the visitor always knows, and it is the single most useful
+           thing the lead carries. -->
+      <fieldset class="sa-ownerq">
+        <legend>What kind of business is this?</legend>
+        <div class="sa-yesno sa-yesno3" id="sa-biztype">
+          <button class="sa-yn" type="button" data-profile="service" aria-pressed="false">Service business</button>
+          <button class="sa-yn" type="button" data-profile="ecom" aria-pressed="false">Online store</button>
+          <button class="sa-yn" type="button" data-profile="hybrid" aria-pressed="false">Both</button>
+        </div>
+      </fieldset>
+
       <!-- Everything in one card. The question was a gated step of its own and
            read as a separate screen; the fields are now visible from the start
            and the answer is still required before the report runs. -->
@@ -335,6 +356,8 @@
   var closeBtn = document.getElementById('sa-modal-close');
   var owner = document.getElementById('sa-owner');
   var yesno = document.getElementById('sa-yesno');
+  var profile = document.getElementById('sa-profile');
+  var biztype = document.getElementById('sa-biztype');
   var sub = document.getElementById('sa-modal-sub');
 
   var run = document.getElementById('sa-run');
@@ -365,9 +388,11 @@
     modal.classList.add('open');
     err.hidden = true;
     owner.value = '';
+    profile.value = '';
     [].forEach.call(yesno.querySelectorAll('.sa-yn'), function (x) { x.setAttribute('aria-pressed', 'false'); });
+    [].forEach.call(biztype.querySelectorAll('.sa-yn'), function (x) { x.setAttribute('aria-pressed', 'false'); });
     modalSite.textContent = host(site.value);
-    yesno.querySelector('.sa-yn').focus();
+    biztype.querySelector('.sa-yn').focus();
     document.addEventListener('keydown', onEsc);
   }
   function closeModal() {
@@ -387,6 +412,16 @@
   closeBtn.addEventListener('click', closeModal);
   // No backdrop close: this card holds four required fields.
 
+  [].forEach.call(biztype.querySelectorAll('.sa-yn'), function (b) {
+    b.addEventListener('click', function () {
+      profile.value = b.dataset.profile;
+      [].forEach.call(biztype.querySelectorAll('.sa-yn'), function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      err.hidden = true;
+    });
+  });
+
   [].forEach.call(yesno.querySelectorAll('.sa-yn'), function (b) {
     b.addEventListener('click', function () {
       owner.value = b.dataset.owner;
@@ -402,6 +437,12 @@
 
   details.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (!profile.value) {
+      err.textContent = 'Let us know what kind of business this is first.';
+      err.hidden = false;
+      biztype.querySelector('.sa-yn').focus();
+      return;
+    }
     if (!owner.value) {
       err.textContent = 'Let us know whether this is your website first.';
       err.hidden = false;
@@ -415,7 +456,11 @@
       name: document.getElementById('sa-name').value.trim(),
       email: document.getElementById('sa-email').value.trim(),
       phone: document.getElementById('sa-phone').value.trim(),
-      is_owner: owner.value
+      is_owner: owner.value,
+      /* Sent to the worker, which uses it to decide WHICH TWENTY PAGES to
+       * fetch. That happens before anything is read, so it cannot be worked
+       * out afterwards from the result. */
+      profile: profile.value
     };
     closeModal();
     start();
@@ -603,6 +648,16 @@
       return want.length > 0 && want.every(function (w) { return have.indexOf(w) > -1; });
     };
 
+    /* IS THIS A SHOP. Read off the field the CRAWL wrote, never recomputed
+     * here. The worker classifies every URL once and returns the counts in
+     * profile.census; the moment this page counts them again for itself,
+     * the PDF and the screen can disagree about how many products a site
+     * has, which is the drift this whole arrangement exists to prevent. */
+    var prof = audit.profile || {};
+    var cen = prof.census || null;
+    var shop = !!cen && (prof.value === 'ecommerce' || prof.value === 'hybrid'
+      || prof.sampled_as === 'catalogue');
+
     var cells = services.length * areas.length;
     var built = 0;
     var unread = 0;
@@ -695,6 +750,40 @@
     var napHave = [nap.name, nap.address, nap.phone].filter(Boolean).length;
     var napMissing = [!nap.name && 'name', !nap.address && 'address', !nap.phone && 'phone'].filter(Boolean);
 
+    /* A SHOP IS SCORED ON WHAT WAS ACTUALLY MEASURED, and the content band
+     * carries no meter on purpose.
+     *
+     * Every other band here is a real proportion: of the category pages we
+     * read, how many carry the category term in the H1. Content is not a
+     * proportion of anything. Giving it one means inventing a number of
+     * articles a shop ought to have, and "you should have forty articles" is
+     * services x areas wearing a different hat -- true of every business
+     * alive, unchanged when the site gets better, and read as a quota we made
+     * up. So the count is shown beside the product count, with no meter and
+     * no weight, and the reader draws the conclusion that the pair makes
+     * obvious. */
+    var bandsShop = null;
+    if (shop) {
+      var cols = money.filter(function (p) { return /\/(collections?|categor)/i.test(p.url); });
+      var prods = money.filter(function (p) { return /\/(products?|item)\//i.test(p.url); });
+      var withMeta = function (list) { return list.filter(function (p) { return p.slots && p.slots.meta; }).length; };
+      var withH1 = function (list) { return list.filter(function (p) { return p.slots && p.slots.h1; }).length; };
+      var arts = cen.article || 0;
+      bandsShop = [
+        { label: 'Category H1s', value: withH1(cols) + ' / ' + cols.length, pct: pct(withH1(cols), cols.length), weight: 0.25,
+          note: 'Carry the category term in the heading, of those we read' },
+        { label: 'Category meta', value: withMeta(cols) + ' / ' + cols.length, pct: pct(withMeta(cols), cols.length), weight: 0.15,
+          note: 'Have a meta description, of those we read' },
+        { label: 'Product meta', value: withMeta(prods) + ' / ' + prods.length, pct: pct(withMeta(prods), prods.length), weight: 0.15,
+          note: prods.length + ' of ' + cen.product + ' products were read' },
+        { label: 'On-page slots', value: pct(slotsFilled, slotsTotal) + '%', pct: pct(slotsFilled, slotsTotal), weight: 0.45,
+          note: slotsFilled + ' of ' + slotsTotal + ' filled across ' + money.length + ' pages' },
+        { label: 'Articles and guides', value: arts + '', pct: null, weight: 0,
+          note: arts === 0 ? 'Nothing published that competes before the buying decision'
+            : arts + ' against ' + cen.product + ' product pages' }
+      ];
+    }
+
     var bands = [
       { label: 'Service pages', value: ownS + ' / ' + services.length, pct: pct(ownS, services.length), weight: 0.20,
         note: ownS === services.length ? 'Every service has its own page'
@@ -709,13 +798,18 @@
         note: napMissing.length ? 'No ' + napMissing.join(' or ') + ' in the footer'
           : 'Name, address and phone all present' }
     ];
-    var score = Math.round(bands.reduce(function (n, b) { return n + b.pct * b.weight; }, 0));
+    if (bandsShop) bands = bandsShop;
+    /* A band with a null pct is shown and not scored. Without the guard it
+     * contributes NaN and the whole score prints as NaN. */
+    var score = Math.round(bands.reduce(function (n, b) {
+      return b.pct === null ? n : n + b.pct * b.weight;
+    }, 0));
 
-    results.innerHTML = reportHtml(score, bands, gridRows, areas, money, built, cells, services.length, unread, areaOwn, ownS, ownA, totalBuilt, totalPages);
+    results.innerHTML = reportHtml(score, bands, gridRows, areas, money, built, cells, services.length, unread, areaOwn, ownS, ownA, totalBuilt, totalPages, shop ? cen : null);
     results.scrollIntoView({ block: 'start' });
   }
 
-  function reportHtml(score, bands, rows, areas, money, built, cells, nServices, unread, areaOwn, ownS, ownA, totalBuilt, totalPages) {
+  function reportHtml(score, bands, rows, areas, money, built, cells, nServices, unread, areaOwn, ownS, ownA, totalBuilt, totalPages, cen) {
     // One cell, one renderer -- the grid, the service column and the area row
     // all mean the same four things and must not drift apart.
     var cellHtml = function (c) {
@@ -733,7 +827,8 @@
     if (audit.capped) {
       h += '<div class="sa-promise" role="note"><strong>We read '
         + audit.crawled + ' of your ' + (audit.discovered || audit.crawled) + ' pages.</strong> '
-        + 'This instant version stops at ' + (audit.cap || 20) + ' — services and service areas first. '
+        + 'This instant version stops at ' + (audit.cap || 20) + ' — '
+        + (cen ? 'category pages and a sample of products first' : 'services and service areas first') + '. '
         + 'We are running the full audit on all ' + (audit.discovered || audit.crawled)
         + ' and will email it to you shortly. Until then, treat anything marked missing '
         + 'below as <em>not found yet</em> rather than <em>not built</em>.</div>';
@@ -759,22 +854,37 @@
       + '<div class="sa-scorerow">'
       + '<div class="sa-score"><p class="sa-score-label">Your score</p>'
       + '<p class="sa-score-n">' + score + '<span class="sa-pc">%</span></p>'
-      + '<p class="sa-score-note">' + esc(verdict(score)) + '</p></div>'
+      + '<p class="sa-score-note">' + esc(verdict(score, !!cen)) + '</p></div>'
       + '<div class="sa-scoretext"><p class="sa-step">SEO audit — ' + esc(host(site.value)) + '</p>'
-      + '<p class="sa-big">You have ' + totalBuilt + ' of a possible ' + totalPages + ' pages.</p>'
-      + '<p><strong>' + ownS + ' of ' + nServices + '</strong> services have a page. '
-      + '<strong>' + ownA + ' of ' + areas.length + '</strong> areas have a page. '
-      + '<strong>' + built + ' of ' + cells + '</strong> service × area pages exist — those are the ones that '
-      + 'catch <em>service in town</em> searches, and they are '
-      + (built === 0 ? 'entirely unbuilt' : built < cells / 2 ? 'mostly unbuilt' : 'largely built') + '.</p></div></div>';
+      + (cen
+        /* A SHOP IS NOT SHORT OF PAGES AND MUST NOT BE TOLD IT IS. It has
+         * six hundred. "You have 4 of a possible 54" is the service
+         * headline and it is nonsense here -- the question is whether the
+         * pages it already has can rank, and whether anything on the site
+         * competes before somebody has decided what to buy. */
+        ? '<p class="sa-big">' + cen.product + ' products across ' + cen.collection + ' category pages.</p>'
+          + '<p><strong>' + (cen.article || 0) + ' article' + ((cen.article || 0) === 1 ? '' : 's')
+          + '</strong> against ' + cen.product + ' product pages. A product page competes at the moment '
+          + 'somebody has already decided what to buy, which is where you are up against Amazon and the '
+          + 'manufacturer. Articles and guides compete while they are still deciding, and that is the half '
+          + 'of the search a specialist wins.</p></div></div>'
+        : '<p class="sa-big">You have ' + totalBuilt + ' of a possible ' + totalPages + ' pages.</p>'
+          + '<p><strong>' + ownS + ' of ' + nServices + '</strong> services have a page. '
+          + '<strong>' + ownA + ' of ' + areas.length + '</strong> areas have a page. '
+          + '<strong>' + built + ' of ' + cells + '</strong> service × area pages exist — those are the ones that '
+          + 'catch <em>service in town</em> searches, and they are '
+          + (built === 0 ? 'entirely unbuilt' : built < cells / 2 ? 'mostly unbuilt' : 'largely built') + '.</p></div></div>');
 
     h += '<div class="sa-bands">' + bands.map(function (b) {
       return '<div class="sa-bandcard"><p class="sa-bandlabel">' + esc(b.label) + '</p>'
         + '<p class="sa-bandval">' + esc(b.value) + '</p>'
-        + '<div class="sa-meter"><i style="width:' + b.pct + '%"></i></div>'
+        /* No meter on a band that is a count rather than a proportion. A bar
+         * implies a full, and a full implies a target nobody measured. */
+        + (b.pct === null ? '' : '<div class="sa-meter"><i style="width:' + b.pct + '%"></i></div>')
         + '<p class="sa-bandnote">' + esc(b.note) + '</p></div>';
     }).join('') + '</div>';
 
+    if (!cen) {
     h += '<h3 class="sa-h3">Your grid</h3>'
       + '<p class="sa-sub">Every service you confirmed, against every area you confirmed.</p>'
       + '<p class="sa-legend"><span><i class="sa-k sa-k-full"></i>Built and optimised</span>'
@@ -818,6 +928,48 @@
       + 'whatever the town pages do.</p>'
       + '<p class="sa-gridnote"><strong>' + built + ' built · ' + (cells - built) + ' missing.</strong> '
       + 'Each missing cell is a search somebody in that town is running that you cannot appear for.</p>';
+    } else {
+      /* WHAT A SHOP GETS INSTEAD OF THE GRID.
+       *
+       * Structure comes off the complete sitemap and is a fact about the
+       * whole site. Quality comes off the pages we read and says so, every
+       * time, because twenty pages is most of a trades site and a rounding
+       * error on a catalogue -- three of six hundred and seventy, on the
+       * shop this was built against. Four findings drawn off three products
+       * otherwise read as a description of the shop. */
+      var readCols = money.filter(function (p) { return /\/(collections?|categor)/i.test(p.url); }).length;
+      var readProds = money.filter(function (p) { return /\/(products?|item)\//i.test(p.url); }).length;
+      var covPc = cen.product ? Math.round((readProds / cen.product) * 1000) / 10 : 0;
+      var badIndex = (cen.transaction || 0);
+
+      h += '<h3 class="sa-h3">Your catalogue</h3>'
+        + '<p class="sa-sub">Found on the whole sitemap, not just the pages we read. '
+        + 'Category pages are the ones that rank for how people shop: '
+        + '<em>vintage hockey cards</em>, not one card.</p>'
+        + '<div class="sa-bands">'
+        + '<div class="sa-bandcard"><p class="sa-bandlabel">Product pages</p>'
+        + '<p class="sa-bandval">' + cen.product + '</p>'
+        + '<p class="sa-bandnote">' + readProds + ' of them read and graded here, '
+        + covPc + '% of the catalogue</p></div>'
+        + '<div class="sa-bandcard"><p class="sa-bandlabel">Category pages</p>'
+        + '<p class="sa-bandval">' + cen.collection + '</p>'
+        + '<p class="sa-bandnote">' + readCols + ' read. These are the pages that catch how people '
+        + 'actually search</p></div>'
+        + '<div class="sa-bandcard"><p class="sa-bandlabel">Pages found</p>'
+        + '<p class="sa-bandval">' + (cen.total || 0) + '</p>'
+        + '<p class="sa-bandnote">' + (audit.crawled || 0) + ' read on the free crawl</p></div>'
+        + '</div>';
+
+      if (badIndex) {
+        h += '<p class="sa-gridnote"><strong>' + badIndex + ' URL'
+          + (badIndex === 1 ? '' : 's') + ' in your sitemap cannot rank and should not be there.</strong> '
+          + 'Cart, checkout and account pages are submitted to Google on a lot of shops by default. '
+          + 'They waste the crawl budget that should be reaching your products.</p>';
+      }
+      h += '<p class="sa-gridnote">We graded <strong>' + readProds + ' of ' + cen.product
+        + '</strong> product pages. Everything below about page quality describes those, not the catalogue. '
+        + 'The full audit reads all of them.</p>';
+    }
 
     h += '<h3 class="sa-h3">The pages you do have</h3>'
       + '<p class="sa-sub">Eleven checks each. The keyword is taken from the page’s own slug, title and H1 '
@@ -857,7 +1009,7 @@
 
     h += '<h3 class="sa-h3">What to do, in order</h3>'
       + '<p class="sa-sub">Ranked by return against effort.</p><ol class="sa-actions">'
-      + actions(money, built, cells, areas).map(function (a) {
+      + actions(money, built, cells, areas, cen).map(function (a) {
         return '<li><div><h4>' + esc(a.title) + '</h4><p>' + esc(a.body) + '</p></div>'
           + '<p class="sa-effort">' + esc(a.effort) + '</p></li>';
       }).join('') + '</ol>';
@@ -865,7 +1017,16 @@
     return h + '</div>';
   }
 
-  function verdict(s) {
+  function verdict(s, shop) {
+    /* A SHOP HAS NO GRID, so three of the four service verdicts are simply
+     * untrue about it -- and the score beneath them is measuring different
+     * things, so the wording has to come from the same branch the bands did. */
+    if (shop) {
+      if (s >= 70) return 'The catalogue is built properly';
+      if (s >= 45) return 'The products are there, the pages around them are thin';
+      if (s >= 25) return 'Typical for a store built on a theme and left alone';
+      return 'The catalogue exists; almost none of it is built to be found';
+    }
     if (s >= 70) return 'Well ahead of most trades sites';
     if (s >= 45) return 'The foundations are there, the grid is not';
     if (s >= 25) return 'Typical for a trade site that has never had a grid built';
@@ -911,7 +1072,7 @@
     if (!s.slug) return 'Slug does not carry the phrase (never rename a live one).';
     return 'Nothing major — this one is in good shape.';
   }
-  function actions(money, built, cells, areas) {
+  function actions(money, built, cells, areas, cen) {
     var out = [];
     var noFaq = money.filter(function (p) { return p.slots && !p.slots.faq; });
     if (noFaq.length) out.push({ title: 'Add an FAQ to ' + noFaq.length + ' page' + (noFaq.length > 1 ? 's' : ''),
@@ -921,6 +1082,27 @@
     if (badH1.length) out.push({ title: 'Fix the H1 on ' + badH1.length + ' page' + (badH1.length > 1 ? 's' : ''),
       body: 'The small line above the headline should be the H1 and should carry the phrase exactly. The big display line beneath it is a paragraph. It is a one-line edit each.',
       effort: 'An hour' });
+    /* A SHOP MUST NEVER BE TOLD TO BUILD AREA PAGES OR A GRID. Run as a
+     * service business, one card shop was handed thirty-four towns to build
+     * for, among them Solgaleo and Squishmallows. The two service actions
+     * below are the same reading, so they are branched, not filtered. */
+    if (cen) {
+      var arts = cen.article || 0;
+      if (arts < 10 && cen.product >= 50) {
+        out.push({ title: arts === 0 ? 'Start publishing: you have none' : 'Publish more than ' + arts + ' article' + (arts === 1 ? '' : 's'),
+          body: 'Your ' + cen.product + ' product pages all compete at the moment of purchase, which is the one moment Amazon and the manufacturer outrank you. Buying guides, comparisons and how-to-choose pages compete earlier, where a specialist beats a marketplace, and they are the pages that earn links a product page never will.',
+          effort: 'Ongoing' });
+      }
+      out.push({ title: 'Write real copy on the category pages',
+        body: 'A category page of product tiles gives Google almost nothing to read. Two or three hundred words about the category itself, above or below the grid, is what separates the ones that rank from the ones that do not.',
+        effort: 'A week' });
+      if (cen.transaction) {
+        out.push({ title: 'Take cart and checkout out of the sitemap',
+          body: 'They cannot rank and they spend crawl budget that should be reaching your products. On most platforms it is a setting rather than a job.',
+          effort: 'An hour' });
+      }
+      return out;
+    }
     var missingAreas = areas.length - money.filter(function (p) { return p.kind === 'area'; }).length;
     if (missingAreas > 0) out.push({ title: 'Build the ' + missingAreas + ' missing area page' + (missingAreas > 1 ? 's' : ''),
       body: 'An area page is not your service page with the town swapped in — it needs what is actually different about working there, or it reads as the template it is.',
