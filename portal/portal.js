@@ -123,6 +123,39 @@
     }).join("");
   }
 
+  /* ---------------- metric cards that drive the chart ----------------
+     Ads Manager's arrangement: the metrics sit above the chart and clicking
+     one plots it. Two at a time, because two is what a second axis can carry
+     honestly - spend in thousands against leads in tens needs its own scale,
+     and a third series would need a third.
+
+     No up/down chip here. Rudy asked for it gone, and it was in the way: on a
+     card you are being invited to click, a coloured badge saying something
+     else is the loudest thing on it. The comparison still exists where it
+     reads properly, on the Overview.
+
+     Selection lives per view and per column, so switching pages and coming
+     back does not forget what the client was looking at. */
+  var picked = {};
+
+  function kpiCardHtml(k, sel) {
+    var at = sel.indexOf(k.col);
+    var on = at !== -1 ? " on s" + at : "";
+    var plot = k.plottable ? "" : " noplot";
+    return '<button type="button" class="pl-kpi' + on + plot + '"' +
+           (k.plottable ? ' data-col="' + esc(k.col) + '"' : " disabled") +
+           ' aria-pressed="' + (at !== -1) + '">' +
+           '<div class="k-label">' + esc(k.label) + '</div>' +
+           '<div class="k-value">' + esc(k.value) + '</div></button>';
+  }
+
+  function renderKpiCards(host, kpis, sel) {
+    if (!host) return;
+    if (!kpis || !kpis.length) { host.innerHTML = ""; host.hidden = true; return; }
+    host.hidden = false;
+    host.innerHTML = kpis.map(function (k) { return kpiCardHtml(k, sel); }).join("");
+  }
+
   /* Per-view render caps. A deep channel report legitimately carries several
      charts and tables; without a ceiling one bad payload could render forever. */
   var MAX_CHARTS = 6;
@@ -663,24 +696,6 @@
     return { dir: good ? "up" : "down", trend: trend, text: text + " vs prev" };
   }
 
-  /* Fill in any KPI that has no delta of its own, matching on label. */
-  function withDeltas(kpis, prevKpis) {
-    if (!kpis || !kpis.length) return kpis;
-    if (!prevComparable || !prevKpis || !prevKpis.length) return kpis;
-    var prevBy = {};
-    prevKpis.forEach(function (k) { if (k && k.label) prevBy[String(k.label).toLowerCase()] = k.value; });
-    return kpis.map(function (k) {
-      if (!k || k.delta) return k;            /* hand-written wins */
-      var pv = prevBy[String(k.label || "").toLowerCase()];
-      if (pv === undefined) return k;
-      var d = computeDelta(k.label, k.value, pv);
-      if (!d) return k;
-      var out = {};
-      Object.keys(k).forEach(function (kk) { out[kk] = k[kk]; });
-      out.delta = d;
-      return out;
-    });
-  }
 
   /* ---------------- overview (derived, never stored) ---------------- */
   function renderOverview() {
@@ -844,6 +859,7 @@
     var cfg = VIEWS[view];
     if (!cfg || !cfg.platform) return;
     var row = reports[cfg.platform];
+    var mainHost = document.querySelector('[data-kpis-main="' + view + '"]');
     var kpiHost = document.querySelector('[data-kpis="' + view + '"]');
     var chartHost = document.querySelector('[data-charts="' + view + '"]');
     var tableHost = document.querySelector('[data-tables="' + view + '"]');
@@ -852,6 +868,7 @@
     if (emptyHost) { emptyHost.hidden = true; emptyHost.innerHTML = ""; }
     renderMeta(document.getElementById("pl-meta-" + view), row);
     if (!row) {
+      if (mainHost) { mainHost.innerHTML = ""; mainHost.hidden = true; }
       renderKpis(kpiHost, null);
       if (chartHost) chartHost.innerHTML = "";
       if (tableHost) tableHost.innerHTML = "";
@@ -860,12 +877,113 @@
       return;
     }
     var pl = row.payload || {};
-    var prevRow = prevReports[cfg.platform];
-    renderKpis(kpiHost, withDeltas(pl.kpis, prevRow && prevRow.payload ? prevRow.payload.kpis : null));
-    renderCharts(chartHost, pl.charts, view);
+    var series = pl.series || { labels: [], cols: {} };
+
+    /* THE MAIN THREE, bigger, at the top. Which three is the client's own
+       question answered: spend, what it bought, and what each one cost. An
+       ecommerce client reads that as Amount spent / Purchase value / ROAS and
+       a leads client as Amount spent / Leads / Cost per lead, which is what
+       `cards` has always held per business type - it was only ever shown on
+       the Overview. The rest of the metrics keep their grid underneath. */
+    var trio = (pl.summary && pl.summary.cards) || [];
+    var trioCols = trio.map(function (c) { return c.col; });
+    var rest = (pl.kpis || []).filter(function (k) { return trioCols.indexOf(k.col) === -1; });
+
+    /* A metric is clickable only if there is a series behind it. */
+    function mark(k) {
+      var out = {}; for (var q in k) if (k.hasOwnProperty(q)) out[q] = k[q];
+      out.plottable = !!(series.cols && series.cols[k.col] && series.labels.length > 1);
+      return out;
+    }
+    var trioC = trio.map(mark), restC = rest.map(mark);
+
+    /* What is selected, defaulting to the pair the fixed chart used to draw.
+       Anything no longer plottable is dropped rather than silently charted as
+       a flat line - a client can switch period and lose a metric entirely. */
+    var all = trioC.concat(restC).filter(function (k) { return k.plottable; });
+    var sel = (picked[view] || series.initial || []).filter(function (c) {
+      return all.some(function (k) { return k.col === c; });
+    });
+    if (!sel.length && all.length) sel = [all[0].col];
+    picked[view] = sel;
+
+    renderKpiCards(mainHost, trioC, sel);
+    renderKpiCards(kpiHost, restC, sel);
+    drawPicked(chartHost, view, series, trioC.concat(restC), sel);
     renderBreakdown(bdHost, pl.breakdown, view);
     renderTables(tableHost, pl.tables);
   }
+
+  /* Draw whatever is selected. Built here rather than taken from the payload's
+     prebuilt chart, because the point of this is that the selection changes
+     and the payload cannot know in advance what someone will click.
+
+     Two series get two axes. The right-hand one exists because spend in
+     thousands and leads in tens on one scale flattens the leads onto the
+     baseline, which tells the client nothing - the same reason the fixed
+     chart had it. */
+  function drawPicked(host, view, series, cards, sel) {
+    if (!host) return;
+    try { if (charts[view]) { charts[view].destroy(); delete charts[view]; } } catch (e) {}
+    if (!sel.length || !series.labels || series.labels.length < 2) { host.innerHTML = ""; return; }
+
+    function cardFor(col) {
+      for (var i = 0; i < cards.length; i++) if (cards[i].col === col) return cards[i];
+      return { label: col, fmt: "int" };
+    }
+    var titles = sel.map(function (c) { return cardFor(c).label; });
+    var id = "chart-pick-" + view;
+    host.innerHTML = '<div class="pl-panel"><div class="pl-panel-head"><h3>' +
+      esc(titles.join(" and ")) + '</h3>' +
+      '<span class="pl-dim" style="font-size:0.78rem">' + series.labels.length + ' days</span></div>' +
+      '<div class="pl-chart-wrap"><canvas id="' + id + '"></canvas></div></div>';
+
+    var el = document.getElementById(id);
+    if (!el || typeof Chart === "undefined") return;
+    var COLS = [PALETTE.blue, PALETTE.green];
+    var datasets = sel.map(function (col, i) {
+      return {
+        label: cardFor(col).label,
+        data: series.cols[col] || [],
+        borderColor: COLS[i], backgroundColor: hexToRgba(COLS[i], 0.14),
+        fill: i === 0 && sel.length === 1, tension: 0.35, borderWidth: 2,
+        yAxisID: i === 0 ? "y" : "y1", pointRadius: 0, pointHitRadius: 8
+      };
+    });
+    var opts = baseOpts({});
+    if (sel.length > 1) {
+      opts.scales = opts.scales || {};
+      opts.scales.y1 = {
+        position: "right",
+        grid: { drawOnChartArea: false },
+        ticks: { color: TICK, font: { size: 11 } }
+      };
+    }
+    try {
+      charts[view] = new Chart(el.getContext("2d"), { type: "line", data: { labels: series.labels, datasets: datasets }, options: opts });
+    } catch (e) {}
+  }
+
+  /* One handler for every channel page. Clicking a metric adds it; clicking a
+     selected one removes it, unless it is the last - an empty chart is not a
+     state worth being able to reach. A third click replaces the OLDER of the
+     two, so the metric just clicked is always on screen, which is how Ads
+     Manager behaves and the only ordering that does not surprise. */
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".pl-kpi[data-col]") : null;
+    if (!btn) return;
+    var sec = btn.closest(".pl-view");
+    var view = sec && sec.getAttribute("data-view");
+    if (!view || !VIEWS[view] || !VIEWS[view].platform) return;
+    var col = btn.getAttribute("data-col");
+    var sel = (picked[view] || []).slice();
+    var at = sel.indexOf(col);
+    if (at !== -1) { if (sel.length > 1) sel.splice(at, 1); }
+    else if (sel.length < 2) sel.push(col);
+    else sel = [sel[1], col];
+    picked[view] = sel;
+    renderChannel(view);
+  });
 
   var dirtyChannels = {};
 
@@ -1142,19 +1260,29 @@
     },
     google_ads: {
       kpis: [
-        { col: "google_cost",        label: "Cost",          fmt: "money" },
+        /* Named as Meta names them, not as Google does. A client reading
+           two ad channels should not have to work out that Meta's "Amount
+           spent" and Google's "Cost" are the same thing, or that a
+           "conversion" on this page is the "lead" on that one. Google's own
+           wording stays in the full table lower down. */
+        { col: "google_cost",        label: "Amount spent",  fmt: "money" },
         { col: "google_clicks",      label: "Clicks",        fmt: "int" },
         { col: "google_impr",        label: "Impressions",   fmt: "int" },
         { col: "google_ctr",         label: "CTR",           fmt: "percent" },
         { col: "google_avg_cpc",     label: "Avg. CPC",      fmt: "money2" },
-        { col: "google_conversions", label: "Conversions",   fmt: "decimal" },
-        { col: "google_cost_conv",   label: "Cost / conv.",  fmt: "money2" },
+        { col: "google_conversions",
+          label: { service: "Leads", ecommerce: "Conversions" }, fmt: "decimal" },
+        { col: "google_cost_conv",
+          label: { service: "Cost per lead", ecommerce: "Cost / conv." }, fmt: "money2" },
         { col: "google_conv_rate",   label: "Conv. rate",    fmt: "percent" },
-        { col: "google_conv_value",  label: "Conv. value",   fmt: "money",  only: "ecommerce" },
+        { col: "google_conv_value",  label: "Purchase value", fmt: "money", only: "ecommerce" },
         { col: "google_roas",        label: "ROAS",          fmt: "x",      only: "ecommerce" }
       ],
       cards: {
-        service:   ["google_cost", "google_clicks", "google_conversions"],
+        /* The same three questions as Meta's, so the two pages answer alike:
+           what was spent, what it bought, what each one cost. Clicks used to
+           sit in the middle here, which answered none of them. */
+        service:   ["google_cost", "google_conversions", "google_cost_conv"],
         ecommerce: ["google_cost", "google_conv_value", "google_roas"]
       },
       metrics: { spend: "google_cost", leads: "google_conversions", conversion_value: "google_conv_value" },
@@ -1248,34 +1376,11 @@
   var SOURCE_KEY = { meta: "meta_ads", google_ads: "google_ads", gbp: "gbp",
                      seo: "seo", organic: "social", website: "website" };
 
-  /* Metrics where a FALL is the good news, so the chip should be green when the
-     number drops. Average position is the subtle one: position 3 beats
-     position 12. */
-  var WEEKLY_LOWER_IS_BETTER = /(cost|cpc|cpa|cpl|cpm|position|bounce|unfollow|invalid)/i;
-
-  /* Deltas are computed from the RAW numbers, not from the formatted value.
-     Reading them back out of "3.3K" vs "4.0K" rounds -18.5% into -17.5%. */
-  function weeklyDelta(k, now, before) {
-    if (now === null || before === null || before === 0) return null;
-    var diff = now - before;
-    if (Math.abs(diff) < 1e-9) return { dir: "flat", trend: "flat", text: "no change" };
-
-    var text;
-    if (k.fmt === "percent" || k.fmt === "position" || k.fmt === "x") {
-      text = (Math.round(Math.abs(diff) * 100) / 100) + (k.fmt === "percent" ? "%" : "");
-    } else {
-      text = (Math.round(Math.abs(diff / before) * 1000) / 10) + "%";
-    }
-    var trend = diff > 0 ? "up" : "down";
-    var good = WEEKLY_LOWER_IS_BETTER.test(k.label) ? diff < 0 : diff > 0;
-    /* "vs prev", not "vs last week". This was written when a week was the
-       only period there was, and it is now simply false: pick October and
-       every badge on the page compares it with September while calling it
-       last week. The dates being compared are spelled out in full on the
-       reporting-period line above the cards, so the badge only has to say
-       which direction it means. Same wording as the Overview cards. */
-    return { dir: good ? "up" : "down", trend: trend, text: text + " vs prev" };
-  }
+  /* weeklyDelta and WEEKLY_LOWER_IS_BETTER lived here. They built the
+     up/down chip on every channel metric, which Rudy asked to be removed on
+     2026-12-23: on a card you are being invited to click, a coloured badge
+     saying something else is the loudest thing on it. The Overview still
+     compares periods, through computeDelta, where it reads properly. */
 
   /* "service" unless the client row says otherwise, so a client whose row
      predates business_type is never shown a revenue headline built from
@@ -1320,21 +1425,34 @@
     var present = def.kpis.filter(function (k) { return colNum(row, k.col) !== null; });
     if (!present.length) return null;        /* nothing collected for this channel */
 
+    /* `col` and `fmt` ride along now. A metric card is a chart control, so it
+       has to be able to say WHICH series it stands for and how that series is
+       written - the label alone is a display string and two channels can
+       share one. The up/down chip that used to be built here is gone: see
+       renderKpis. */
     var kpis = present.map(function (k) {
-      var kpi = { label: k.label, value: fmtMetric(colNum(row, k.col), k.fmt) };
-      /* A snapshot describes the account at capture time; comparing two
-         snapshots is fine, but a backfilled week has none, so this is simply
-         skipped when the previous value is missing. */
-      var d = prevRow ? weeklyDelta(k, colNum(row, k.col), colNum(prevRow, k.col)) : null;
-      if (d) kpi.delta = d;
-      return kpi;
+      return { col: k.col, fmt: k.fmt, label: k.label,
+               value: fmtMetric(colNum(row, k.col), k.fmt),
+               snapshot: !!k.snapshot };
+    });
+
+    /* THE WHOLE HISTORY, one array per metric, so clicking a card redraws the
+       chart out of what is already here. No request, no refetch: the days are
+       in memory for the folding anyway, and a client switching between eight
+       metrics should not cost eight round trips. Snapshots are left out - a
+       figure that describes the account "as at capture" is not a series and
+       plotting it would draw a line through numbers that never moved. */
+    var series = { labels: history.map(function (h) { return fmtDate(h.report_date); }), cols: {} };
+    present.forEach(function (k) {
+      if (k.snapshot) return;
+      series.cols[k.col] = history.map(function (h) { return colNum(h, k.col); });
     });
 
     var cards = def.cards.map(function (c) {
       var d = null;
       for (var i = 0; i < def.kpis.length; i++) if (def.kpis[i].col === c) d = def.kpis[i];
       var v = colNum(row, c);
-      return (d && v !== null) ? { label: d.label, value: fmtMetric(v, d.fmt) } : null;
+      return (d && v !== null) ? { col: c, fmt: d.fmt, label: d.label, value: fmtMetric(v, d.fmt) } : null;
     }).filter(Boolean);
 
     var metrics = {};
@@ -1346,10 +1464,13 @@
     /* Trend over the weeks up to and including this one - never ahead of it,
        so an older week never shows numbers that had not happened yet. */
     var charts = [];
-    var series = (def.trend || []).filter(function (t) {
+    var series2 = (def.trend || []).filter(function (t) {
       return history.some(function (h) { return colNum(h, t.col) !== null; });
     });
-    if (series.length && history.length > 1) {
+    /* What the page opens on: the same two the fixed chart always drew, now
+       expressed as a selection the client can change. */
+    series.initial = series2.map(function (t) { return t.col; }).slice(0, 2);
+    if (series2.length && history.length > 1) {
       /* History is weeks when a week is selected and DAYS when a range is -
          each entry says which it is, so the title reads from the data rather
          than from a flag that could fall out of step with it. */
@@ -1358,7 +1479,7 @@
         title: history.length + (byDay ? " days" : " weeks"),
         type: "line",
         labels: history.map(function (h) { return fmtDate(h.report_date); }),
-        datasets: series.map(function (t) {
+        datasets: series2.map(function (t) {
           return { label: t.label, color: t.color, fill: !!t.fill,
                    data: history.map(function (h) { return colNum(h, t.col); }) };
         })
@@ -1366,7 +1487,7 @@
     }
 
     var tables = [{
-      title: "This week in full",
+      title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
       rows: present.map(function (k) {
         return { m: k.label + (k.snapshot ? " (as at capture)" : ""),
@@ -1374,7 +1495,8 @@
       })
     }];
 
-    return { summary: { cards: cards, metrics: metrics }, kpis: kpis, charts: charts, tables: tables };
+    return { summary: { cards: cards, metrics: metrics }, kpis: kpis,
+             charts: charts, series: series, tables: tables };
   }
 
   /* Why a channel has nothing this week, straight from the collector. */
@@ -1461,6 +1583,14 @@
     google_ctr:        { num: "google_clicks", den: "google_impr", scale: 100, dp: 2 },
     google_avg_cpc:    { num: "google_cost", den: "google_clicks", dp: 2 },
     google_conv_rate:  { num: "google_conversions", den: "google_clicks", scale: 100, dp: 2 },
+    /* Cost per lead, and it has to be DERIVED. The collector does not ask
+       Google for it, so the stored column is null on every single day - which
+       went unnoticed while it was one tile among twelve and became obvious
+       the moment it was promoted to a leads client's headline, where it was
+       simply absent. Deriving is also the only correct answer over a period:
+       a month's cost per lead is the month's spend over the month's leads,
+       never the average of thirty daily figures. */
+    google_cost_conv:  { num: "google_cost", den: "google_conversions", dp: 2 },
     /* Same rule as Meta's: the period's revenue over the period's spend. */
     google_roas:       { num: "google_conv_value", den: "google_cost", dp: 2 },
     gsc_average_ctr:   { num: "gsc_total_clicks", den: "gsc_total_impressions", scale: 100, dp: 1 },

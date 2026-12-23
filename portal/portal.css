@@ -709,3 +709,67 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
 }
 .pl-dr-sel:hover { background: #f1f4f7; }
 .pl-dr-sel:focus-visible { outline: 2px solid #0a78be; outline-offset: 1px; }
+
+/* ===== Metric cards that drive the chart ==============================
+   Ads Manager's arrangement: the metrics sit above the chart and clicking
+   one plots it. Two at a time, which is what a second axis can carry
+   honestly.
+
+   A selected card is marked by a thick coloured rule along its top edge in
+   the series colour, so the card and its line on the chart are tied together
+   by colour rather than by position in a legend. Blue is the left axis,
+   green the right - the same two the fixed chart always used. */
+
+.pl-kpis-main {
+  /* The main three: spend, what it bought, what each one cost. Forced to
+     three across so they stay the headline rather than reflowing into the
+     grid below and reading as three more of the same. */
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 1rem;
+}
+.pl-kpis-main .pl-kpi { padding: 1.35rem 1.4rem 1.4rem; }
+.pl-kpis-main .k-value { font-size: 2.9rem; }
+.pl-kpis-main .k-label { font-size: 0.75rem; }
+/* The rest step down, so the three above them read as the headline rather
+   than as the first row of a long list. Without this they were 2.05rem
+   against 2.1rem, which is not a hierarchy, it is a rounding error. */
+.pl-kpis:not(.pl-kpis-main) .k-value { font-size: 1.65rem; }
+.pl-kpis:not(.pl-kpis-main) .k-label { min-height: 2.2em; }
+
+@media (max-width: 720px) {
+  /* Three across stops being a headline when each is 90px wide. */
+  .pl-kpis-main { grid-template-columns: 1fr 1fr; }
+  .pl-kpis-main .k-value { font-size: 1.9rem; }
+}
+
+/* The cards are buttons now. Reset what a button brings with it, keep what
+   .pl-kpi already said, and make it obvious the thing can be pressed. */
+button.pl-kpi {
+  font: inherit; color: inherit; text-align: left; width: 100%;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+button.pl-kpi:hover:not(.noplot) { border-color: var(--blue); }
+button.pl-kpi:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* A metric with nothing behind it to plot. Still readable, plainly not a
+   control: a snapshot like "followers as at capture" is a fact about the
+   account, not a line that moves. */
+button.pl-kpi.noplot { cursor: default; }
+
+button.pl-kpi::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: transparent; transition: background 0.12s ease;
+}
+button.pl-kpi.on { border-color: transparent; box-shadow: 0 0 0 1.5px currentColor inset; }
+button.pl-kpi.on.s0 { color: var(--blue); }
+button.pl-kpi.on.s1 { color: var(--green); }
+/* --white is the TEXT colour in this palette and --ink is the page
+   background: the names were kept from the original dark theme when the
+   values flipped. Using --ink here painted the selected card's figures in
+   #F6F7F9 on white, so the two metrics being charted were the two you
+   could not read. */
+button.pl-kpi.on .k-label { color: var(--muted); }
+button.pl-kpi.on .k-value { color: var(--white); }
+button.pl-kpi.on.s0::before { background: var(--blue); }
+button.pl-kpi.on.s1::before { background: var(--green); }
