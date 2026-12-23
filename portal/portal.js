@@ -727,6 +727,12 @@
         return '<th' + (c.align === "num" ? ' class="num"' : "") + ">" + esc(c.label) + "</th>";
       }).join("");
       var body = (t.rows || []).map(function (r) {
+        /* A row carrying only `group` is a heading inside the table, spanning
+           every column, not a metric with a missing value. */
+        if (r.group) {
+          return '<tr class="pl-trow-group"><th colspan="' + cols.length + '" scope="rowgroup">' +
+                 esc(r.group) + "</th></tr>";
+        }
         return "<tr>" + cols.map(function (c) {
           var cls = [];
           if (c.align === "num") cls.push("num");
@@ -1791,17 +1797,45 @@
       });
     }
 
+    /* EVERY METRIC, UNDER THE HEADINGS THE CARDS USE.
+
+       This was one flat run of rows. On Search Console that put seven metrics
+       in a column with nothing to say which belonged to Google's blue links
+       and which to its AI answers, and on Meta it ran to thirty-odd rows of
+       undifferentiated list. Where the view defines groups - the same ones
+       that split the cards above - the table now follows them, and anything
+       outside a group falls to the end under its own heading.
+
+       chartLabel still wins over label where a metric has one, so a row reads
+       on its own even when its heading is scrolled off. */
+    var metricRows = [];
+    function metricRow(k) {
+      return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
+               v: fmtMetric(colNum(row, k.col), k.fmt) };
+    }
+    if (def.groups && def.groups.length) {
+      var placed = {};
+      def.groups.forEach(function (g) {
+        var inGroup = present.filter(function (k) { return g.cols.indexOf(k.col) !== -1; });
+        if (!inGroup.length) return;
+        inGroup.forEach(function (k) { placed[k.col] = true; });
+        metricRows.push({ group: g.title });
+        inGroup.forEach(function (k) { metricRows.push(metricRow(k)); });
+      });
+      var rest = present.filter(function (k) { return !placed[k.col]; });
+      if (rest.length) {
+        /* Only worth a heading of its own if something came before it. */
+        if (metricRows.length) metricRows.push({ group: "Everything else" });
+        rest.forEach(function (k) { metricRows.push(metricRow(k)); });
+      }
+    } else {
+      metricRows = present.map(metricRow);
+    }
+
     tables.push({
       title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
-      /* chartLabel, not label. On a channel split into sections the card says
-         "Clicks" under a heading that supplies the rest, but this table has no
-         headings - it listed Clicks and Impressions twice over with nothing to
-         tell the Google rows from the AI ones. */
-      rows: present.map(function (k) {
-        return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
-                 v: fmtMetric(colNum(row, k.col), k.fmt) };
-      })
+      rows: metricRows
     });
 
     return { summary: { cards: cards, metrics: metrics }, kpis: kpis, groups: groups,
