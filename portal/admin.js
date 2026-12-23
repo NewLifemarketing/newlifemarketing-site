@@ -506,8 +506,10 @@
     var msg = document.getElementById("pl-pw-msg");
     var btn = document.getElementById("pl-pw-save");
     var value = document.getElementById("pl-pw-new").value;
-    if (value.length < 8) {
-      msg.textContent = "Use at least 8 characters.";
+    /* Six is Supabase's own floor, not a rule of ours - the auth service
+       refuses anything shorter whatever this page does. */
+    if (value.length < 6) {
+      msg.textContent = "Supabase will not accept fewer than 6 characters.";
       msg.className = "full pl-stale"; msg.style.display = "block";
       return;
     }
