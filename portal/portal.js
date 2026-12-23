@@ -21,6 +21,14 @@
   /* periods[0] is the newest week, so "earlier" moves DOWN the list. */
   function syncPeriodSteppers() {
     if (!periodSel) return;
+    /* On a custom range there is no "next" or "previous" entry to step to -
+       the list does not contain it - so both arrows go dead rather than
+       jumping somewhere the client did not ask for. */
+    if (periodSel.value === "custom") {
+      if (periodPrev) periodPrev.disabled = true;
+      if (periodNext) periodNext.disabled = true;
+      return;
+    }
     var i = parseInt(periodSel.value, 10);
     if (isNaN(i)) i = 0;
     if (periodPrev) periodPrev.disabled = i >= periods.length - 1;
@@ -567,12 +575,18 @@
     var upd = row.report_date
       ? ' <span class="pl-dim">· Report produced ' + esc(fmtDate(row.report_date)) + "</span>"
       : (row.refreshed_at ? ' <span class="pl-dim">· Last updated ' + esc(fmtUpdated(row.refreshed_at)) + "</span>" : "");
-    /* Search Console does not finalise a day for about three days, so its
-       window is shifted back. Labelling it with the report week would quietly
-       overstate how recent the figures are. */
-    var note = row.platform === "seo"
-      ? '<br><span class="pl-dim" style="font-size:0.82rem">Search Console finalises data about three days late, ' +
-        "so this window sits slightly behind the other channels.</span>"
+    /* Search Console does not finalise a day for about three days. The figures
+       are now collected for the day they are filed under, so most of the time
+       this window IS the report period and there is nothing to explain. It
+       falls short only at the front of the newest week, where the last day or
+       two has not been finalised yet — and then the client is told, rather than
+       being shown a short week's clicks under a full week's heading. */
+    var short = row.platform === "seo" && row.row_period_end &&
+                row.period_end && row.period_end < row.row_period_end;
+    var note = short
+      ? '<br><span class="pl-dim" style="font-size:0.82rem">Search Console data through ' +
+        esc(fmtDate(row.period_end)) + " so far. The rest of this period is " +
+        "pending and appears here once Google finalises it.</span>"
       : "";
     el.innerHTML = '<p class="pl-muted" style="margin:0 0 1.25rem">Reporting period: <strong>' +
       esc(fmtRange(row.period_start, row.period_end)) + "</strong> " + tag + upd + note + "</p>";
@@ -593,10 +607,10 @@
       '<div style="font-size:2rem;line-height:1;margin-bottom:0.75rem">📊</div>' +
       "<h3 style=\"margin:0 0 0.4rem\">" + (reason
         ? "No " + esc(label) + " figures for this week"
-        : "Your first " + esc(label) + " report is being prepared") + "</h3>" +
+        : esc(label) + " data pending") + "</h3>" +
       '<p class="pl-muted" style="margin:0;font-size:0.9rem">' + (reason
         ? "Everything else on this report is unaffected."
-        : "As soon as we publish a report for this period it will appear here automatically.") +
+        : "These figures are not in yet. They appear here as soon as they arrive.") +
       "</p>" + why + "</div>";
   }
 
@@ -772,16 +786,51 @@
       }
       return t;
     }
+    /* THE TOP ROW, AND THERE ARE TWO OF THEM.
+
+       Rudy's order, 2026-12-23. A client who buys purchases from us opens on
+       what they spent, what it brought in, and the ratio between the two. A
+       client who buys leads opens on what they spent, how many leads it
+       bought, and what each one cost. Everything else keeps its place lower
+       down the page, including messaging conversations, which are on the
+       leads page but deliberately not at the top.
+
+       ROAS is recomputed from the period's own totals rather than averaged
+       across its days - see meta_purchase_roas_return_on_ad_spend in
+       DERIVED_COLUMNS for why that distinction is not pedantry. */
     var cards = [];
     if (has("meta", "spend") || has("google_ads", "spend")) {
-      cards.push(pair("Total ad spend", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), money));
+      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), money));
     }
-    if (has("meta", "leads") || has("google_ads", "leads")) {
-      cards.push(pair("Leads / conversions", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), compact));
-    }
-    if (has("meta", "conversion_value") || has("google_ads", "conversion_value")) {
-      cards.push(pair("Conversion value", value,
-        prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), money));
+
+    if (clientType() === "ecommerce") {
+      if (has("meta", "conversion_value") || has("google_ads", "conversion_value")) {
+        cards.push(pair("Purchase value", value,
+          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), money));
+      }
+      /* Built from the two totals, not read from a ROAS column, so that a
+         period spanning several days is the period's revenue over the
+         period's spend. No spend means no ratio, not a division by zero. */
+      if (spend > 0 && value > 0) {
+        var prevSpend = prevSum(pm("meta", "spend"), pm("google_ads", "spend"));
+        var prevValue = prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value"));
+        cards.push(pair("ROAS", value / spend,
+          (prevSpend > 0 && prevValue !== null) ? prevValue / prevSpend : null,
+          function (n) { return (Math.round(n * 10) / 10) + "x"; }));
+      }
+    } else {
+      if (has("meta", "leads") || has("google_ads", "leads")) {
+        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), compact));
+      }
+      /* Cost per lead over the whole period, for the same reason ROAS is:
+         the mean of several days' costs per lead is not the period's. */
+      if (spend > 0 && leads > 0) {
+        var pSpend = prevSum(pm("meta", "spend"), pm("google_ads", "spend"));
+        var pLeads = prevSum(pm("meta", "leads"), pm("google_ads", "leads"));
+        cards.push(pair("Cost per lead", spend / leads,
+          (pLeads > 0 && pSpend !== null) ? pSpend / pLeads : null,
+          function (n) { return "$" + n.toFixed(2); }));
+      }
     }
     if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), compact));
     if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), compact));
@@ -796,7 +845,7 @@
           var why = weeklyFailureReason(weeklyRowForNotes, c.platform);
           return '<div class="pl-panel pl-chan pl-chan-empty"><div class="pl-panel-head"><h3>' + esc(c.label) + "</h3></div>" +
             '<p class="pl-muted" style="margin:0;font-size:0.9rem">' +
-            (why ? "Nothing for this week — " + esc(why) : "Report being prepared for this period.") +
+            (why ? "Nothing for this week — " + esc(why) : "Data pending.") +
             "</p></div>";
         }
         var s = (r.payload && r.payload.summary) || {};
@@ -1040,34 +1089,81 @@
          omitted entirely rather than rendered as 0, and a channel whose
          metrics are all null is treated as having no report at all, with the
          reason taken from `sources_failed`.
-       * SEO COVERS A DIFFERENT WEEK. Search Console finalises a day about
-         three days late, so its window is shifted back and recorded in
-         gsc_period_start / gsc_period_end. The SEO panel is labelled with
-         those, never with the row's period_start/period_end. */
+       * SEO IS LABELLED WITH THE DAYS IT ACTUALLY COVERS, read from
+         gsc_period_start / gsc_period_end, never from the row's
+         period_start/period_end. Until 2026-12-23 the collector shifted its
+         window three days back, so those were a different week entirely.
+         They now agree, except at the front of the newest week where Google
+         has not finalised the last day or two — so the columns are still the
+         truth about the figures beside them and are still what the panel is
+         labelled with. Rows written before that date keep the old shift and
+         go on describing themselves correctly. */
 
-  var metricWeeks = [];   /* full rows, newest first */
+  var metricWeeks = [];   /* folded weeks, newest first */
+  var metricDays = [];    /* the daily rows they were folded from, newest first */
 
   /* col: source column · label: what the client sees · fmt: see fmtMetric
      snapshot: describes the account at capture time, never a weekly total -
      these must never be summed across weeks. */
   var WEEKLY_METRICS = {
+    /* TWO DASHBOARDS, ONE DEFINITION. `only` keeps a row off the type it does
+       not belong to, and a label written as {service, ecommerce} is read per
+       client. The split is Rudy's, 2026-12-23: a client is "ecommerce" when we
+       are bought PURCHASES for them and "service" when we are bought LEADS -
+       not by what the business sells.
+
+       Meta's own word is "Results", which means whatever each campaign
+       optimises for. On a leads account that is a lead, so the client is shown
+       "Leads" and "Cost per lead", which is what they actually bought and the
+       language they use. The underlying column is untouched, so nothing about
+       how it is collected or added up changes with the label. */
     meta: {
       kpis: [
         { col: "meta_amount_spent",   label: "Amount spent",    fmt: "money" },
+        { col: "meta_purchase_value", label: "Purchase value",  fmt: "money",   only: "ecommerce" },
+        { col: "meta_purchase_roas_return_on_ad_spend",
+                                      label: "ROAS",            fmt: "x",       only: "ecommerce" },
+        { col: "meta_purchases",      label: "Purchases",       fmt: "int",     only: "ecommerce" },
+        { col: "meta_cost_per_purchase",
+                                      label: "Cost per purchase", fmt: "money2", only: "ecommerce" },
+        { col: "meta_results",        label: { service: "Leads", ecommerce: "Results" }, fmt: "int" },
+        { col: "meta_cost_per_result",
+          label: { service: "Cost per lead", ecommerce: "Cost per result" }, fmt: "money2" },
+        /* Kept on the page but below the headline, per Rudy: a messaging
+           conversation is a real lead on the accounts that run click-to-
+           Message, and invisible on the ones that do not, where the column
+           is null and the row is dropped. */
+        { col: "meta_messaging_conversations_started",
+                                      label: "Conversations started", fmt: "int" },
+        { col: "meta_cost_per_messaging_conversation",
+                                      label: "Cost per conversation", fmt: "money2" },
         { col: "meta_impressions",    label: "Impressions",     fmt: "int" },
         { col: "meta_reach",          label: "Reach",           fmt: "int" },
-        { col: "meta_results",        label: "Results",         fmt: "int" },
-        { col: "meta_cost_per_result",label: "Cost per result", fmt: "money2" },
         { col: "meta_ctr_all",        label: "CTR",             fmt: "percent" },
         { col: "meta_cpc_all",        label: "CPC",             fmt: "money2" },
         { col: "meta_frequency",      label: "Frequency",       fmt: "decimal" }
       ],
-      cards: ["meta_amount_spent", "meta_results", "meta_impressions"],
-      metrics: { spend: "meta_amount_spent", leads: "meta_results" },
-      trend: [
-        { col: "meta_amount_spent", label: "Spend ($)", color: "blue", fill: true },
-        { col: "meta_results",      label: "Results",   color: "green" }
-      ]
+      cards: {
+        service: ["meta_amount_spent", "meta_results", "meta_cost_per_result"],
+        ecommerce: ["meta_amount_spent", "meta_purchase_value",
+                    "meta_purchase_roas_return_on_ad_spend"]
+      },
+      metrics: {
+        spend: "meta_amount_spent", leads: "meta_results",
+        purchases: "meta_purchases", conversion_value: "meta_purchase_value",
+        cost_per_lead: "meta_cost_per_result",
+        conversations: "meta_messaging_conversations_started"
+      },
+      trend: {
+        service: [
+          { col: "meta_amount_spent", label: "Spend ($)", color: "blue", fill: true },
+          { col: "meta_results",      label: "Leads",     color: "green" }
+        ],
+        ecommerce: [
+          { col: "meta_amount_spent",   label: "Spend ($)",      color: "blue", fill: true },
+          { col: "meta_purchase_value", label: "Purchase value", color: "green" }
+        ]
+      }
     },
     google_ads: {
       kpis: [
@@ -1195,9 +1291,45 @@
     return { dir: good ? "up" : "down", trend: trend, text: text + " vs last week" };
   }
 
+  /* "service" unless the client row says otherwise, so a client whose row
+     predates business_type is never shown a revenue headline built from
+     columns that are null for them. */
+  function clientType() {
+    return (ctx && ctx.businessType) === "ecommerce" ? "ecommerce" : "service";
+  }
+
+  /* Reads one channel definition for THIS client's dashboard: drops rows
+     marked for the other type, resolves a {service, ecommerce} label to the
+     word this client should see, and picks the right cards and trend. A
+     definition with plain values is returned untouched, so every channel
+     except Meta is unaffected. */
+  function forType(def) {
+    var type = clientType();
+    var pick = function (v) {
+      return (v && !Array.isArray(v) && typeof v === "object" && (v.service || v.ecommerce))
+        ? v[type] : v;
+    };
+    return {
+      window: def.window,
+      kpis: def.kpis.filter(function (k) { return !k.only || k.only === type; })
+                    .map(function (k) {
+        /* Copied rather than mutated: the definition is module-level and an
+           admin switching between clients would otherwise carry one client's
+           labels onto the next. */
+        var out = {}; for (var p in k) if (k.hasOwnProperty(p)) out[p] = k[p];
+        out.label = pick(k.label);
+        return out;
+      }),
+      cards: pick(def.cards) || [],
+      metrics: def.metrics || {},
+      trend: pick(def.trend) || []
+    };
+  }
+
   function weeklyPayload(platform, row, history, prevRow) {
     var def = WEEKLY_METRICS[platform];
     if (!def || !row) return null;
+    def = forType(def);
 
     var present = def.kpis.filter(function (k) { return colNum(row, k.col) !== null; });
     if (!present.length) return null;        /* nothing collected for this channel */
@@ -1232,8 +1364,12 @@
       return history.some(function (h) { return colNum(h, t.col) !== null; });
     });
     if (series.length && history.length > 1) {
+      /* History is weeks when a week is selected and DAYS when a range is -
+         each entry says which it is, so the title reads from the data rather
+         than from a flag that could fall out of step with it. */
+      var byDay = history.every(function (h) { return h.period_start === h.period_end; });
       charts.push({
-        title: "Last " + history.length + " weeks",
+        title: history.length + (byDay ? " days" : " weeks"),
         type: "line",
         labels: history.map(function (h) { return fmtDate(h.report_date); }),
         datasets: series.map(function (t) {
@@ -1326,6 +1462,7 @@
     "meta_amount_spent", "meta_impressions", "meta_results", "meta_reach",
     "meta_clicks_all", "meta_link_clicks", "meta_unique_clicks_all",
     "meta_unique_link_clicks",
+    "meta_purchases", "meta_purchase_value", "meta_messaging_conversations_started",
     "ga4_sessions", "ga4_views", "ga4_engaged_sessions", "ga4_event_count",
     "ga4_key_events", "ga4_active_users", "ga4_total_users", "ga4_new_users",
     "ga4_returning_users", "ga4_form_submissions"
@@ -1344,6 +1481,19 @@
     meta_cpc_cost_per_link_click:     { num: "meta_amount_spent", den: "meta_link_clicks", dp: 2 },
     meta_cpm_cost_per_1_000_impressions: { num: "meta_amount_spent", den: "meta_impressions", scale: 1000, dp: 2 },
     meta_cost_per_result:             { num: "meta_amount_spent", den: "meta_results", dp: 2 },
+    /* ROAS FOR A PERIOD IS THE PERIOD'S REVENUE OVER THE PERIOD'S SPEND, and
+       never the average of its days. A week of 2x, 2x and 50x does not have a
+       ROAS of 18 - the 50x day may have been a $3 spend. Rebuilding it here
+       from the two summed columns is the only way it survives a roll-up, and
+       it is why purchase value is collected as a number of its own rather
+       than the stored daily ROAS being reused. Checked against Meta on Elite
+       Cards, 2026-12-22: $5,906.89 over $121.32 is 48.69, and Meta's own
+       purchase_roas for that day is 48.69. */
+    meta_purchase_roas_return_on_ad_spend:
+      { num: "meta_purchase_value", den: "meta_amount_spent", dp: 2 },
+    meta_cost_per_purchase:           { num: "meta_amount_spent", den: "meta_purchases", dp: 2 },
+    meta_cost_per_messaging_conversation:
+      { num: "meta_amount_spent", den: "meta_messaging_conversations_started", dp: 2 },
     meta_cost_per_unique_click_all:   { num: "meta_amount_spent", den: "meta_unique_clicks_all", dp: 2 },
     meta_unique_ctr_all:              { num: "meta_unique_clicks_all", den: "meta_reach", scale: 100, dp: 2 },
     meta_unique_ctr_link_click_through_rate: { num: "meta_unique_link_clicks", den: "meta_reach", scale: 100, dp: 2 },
@@ -1514,6 +1664,98 @@
     });
   }
 
+  /* ------------------------------------------------------------------ *
+     RANGES
+
+     The picker offers what Ads Manager offers: a few presets and any two
+     dates. All of it runs off the daily rows already in memory, so choosing
+     a range costs no round trip and any range is as cheap as any other.
+
+     EVERY RANGE ENDS YESTERDAY AT THE LATEST. Today is never collected - the
+     collectors only ever store a day that has finished - so including it
+     would add an empty day to the end of every period and drag every average
+     down. "Last 7 days" therefore means the seven finished days, which is
+     what Ads Manager means by it too.
+     ------------------------------------------------------------------ */
+  function isoDay(d) { return d.toISOString().slice(0, 10); }
+  function shiftDay(iso, n) {
+    var d = new Date(iso + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() + n);
+    return isoDay(d);
+  }
+  function daysBetween(a, b) {
+    return Math.round(
+      (new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 86400000
+    ) + 1;
+  }
+  function yesterday() { return shiftDay(isoDay(new Date()), -1); }
+
+  /* Oldest first, which is the order a chart wants. */
+  function daysIn(start, end) {
+    return metricDays.filter(function (d) {
+      return d.period_start >= start && d.period_start <= end;
+    }).slice().reverse();
+  }
+
+  /* One row standing for the whole range, or null when no day in it was ever
+     collected. foldDays is the same function the weeks are built with, so a
+     range of exactly seven days gives the identical answer to that week. */
+  function foldRange(start, end) {
+    var ds = daysIn(start, end);
+    return ds.length ? foldDays(ds) : null;
+  }
+
+  function rangePeriod(label, start, end) {
+    return { start: start, end: end, label: label, range: true,
+             display: label + " · " + fmtRange(start, end) };
+  }
+
+  /* The presets, newest-ending-first. "This month" is month-to-date up to
+     yesterday; in the first day or two of a month that is a very short period
+     and it says so by showing its own dates. */
+  function presetPeriods() {
+    var y = yesterday();
+    if (!metricDays.length) return [];
+    var oldest = metricDays[metricDays.length - 1].period_start;
+    var out = [];
+
+    /* A preset is clamped to the oldest day we hold, so "Last 90 days" on a
+       client with three weeks of history is the three weeks. That is honest -
+       the dates are on the option - but it makes 30 and 90 the SAME period,
+       and offering the same period three times under three names is just
+       clutter. Only the first one that reaches the start of history is kept. */
+    var reachedStart = false;
+    [7, 14, 30, 90].forEach(function (n) {
+      if (reachedStart) return;
+      var start = shiftDay(y, -(n - 1));
+      if (start <= oldest) { start = oldest; reachedStart = true; }
+      out.push(rangePeriod("Last " + n + " days", start, y));
+    });
+
+    var firstOfThis = y.slice(0, 8) + "01";
+    if (firstOfThis <= y) out.push(rangePeriod("This month", firstOfThis, y));
+
+    var lastMonthEnd = shiftDay(firstOfThis, -1);
+    var firstOfLast = lastMonthEnd.slice(0, 8) + "01";
+    out.push(rangePeriod("Last month", firstOfLast, lastMonthEnd));
+
+    /* A preset covering days nobody ever collected is not an option, it is a
+       dead end that renders an empty dashboard. Most often it is "Last month"
+       on a client we started this month. */
+    out = out.filter(function (p) { return daysIn(p.start, p.end).length > 0; });
+
+    /* The completed weeks stay on the list underneath the presets. They are
+       what the weekly note and the client's own habit are built around, and
+       dropping them to make room for ranges would have taken something away.
+       The week in progress is still left out - see rollUp. */
+    metricWeeks.forEach(function (r) {
+      out.push({ start: r.period_start, end: r.period_end, week: r.report_date,
+                 label: fmtRange(r.period_start, r.period_end),
+                 display: fmtRange(r.period_start, r.period_end) });
+    });
+    return out;
+  }
+
   function loadMetricWeeks() {
     if (!ctx || !ctx.clientId) { metricWeeks = []; return Promise.resolve([]); }
     /* Daily rows, so the limit is in days now. 400 is a bit over a year, and
@@ -1524,10 +1766,20 @@
       .order("report_date", { ascending: false })
       .limit(400)
       .then(function (r) {
-        metricWeeks = rollUp((r && r.data) || []);
+        var rows = (r && r.data) || [];
+        /* The DAYS are kept as well as the weeks. A chosen range is folded
+           out of these on the spot, which is what lets the picker offer any
+           two dates instead of a fixed list, and what lets a chart plot a
+           point per day across ninety of them. Daily rows only: the handful
+           of seven-day rows written before 2026-12-22 cannot be cut into a
+           range and would double-count anything they overlap. */
+        metricDays = rows.filter(function (d) {
+          return d.period_start && d.period_start === d.period_end;
+        }).sort(function (a, b) { return a.period_start < b.period_start ? 1 : -1; });
+        metricWeeks = rollUp(rows);
         return metricWeeks;
       })
-      .catch(function () { metricWeeks = []; return []; });
+      .catch(function () { metricWeeks = []; metricDays = []; return []; });
   }
 
   /* ---------------- weekly report: Friday video + PDF ----------------
@@ -1866,14 +2118,22 @@
        monthly backfill) is only consulted when there are none, so a client
        with history but no collector runs yet still sees something. */
     if (metricWeeks.length) {
-      periods = metricWeeks.map(function (r) {
-        return { start: r.period_start, end: r.period_end, week: r.report_date,
-                 label: fmtRange(r.period_start, r.period_end) };
-      });
+      periods = presetPeriods();
       if (periodSel) {
-        periodSel.innerHTML = periods.map(function (pp, i) {
-          return '<option value="' + i + '">' + esc(pp.label) + "</option>";
-        }).join("");
+        /* Presets first, then the completed weeks, with a divider so the two
+           kinds are not mistaken for one list. "Custom range" is last and is
+           handled in the change handler rather than being a period of its
+           own - picking it opens the two date boxes. */
+        var presetCount = periods.length - metricWeeks.length;
+        periodSel.innerHTML =
+          periods.map(function (pp, i) {
+            var head = "";
+            if (i === 0) head = '<optgroup label="Ranges">';
+            if (i === presetCount) head = "</optgroup><optgroup label=\"Weeks\">";
+            return head + '<option value="' + i + '">' + esc(pp.display || pp.label) + "</option>";
+          }).join("") +
+          "</optgroup>" +
+          '<option value="custom">Custom range…</option>';
         setPeriodHidden(!periods.length || currentView === "onboarding" || currentView === "weekly");
         syncPeriodSteppers();
       }
@@ -1954,18 +2214,52 @@
 
     /* A period that came from the collectors is built from the row we already
        hold - no extra round trip, and the previous week is right there too. */
-    if (p.week) {
+    /* beforePrevRow is only there so the PREVIOUS period's own panels can
+       show a delta of their own; it is the period before the previous one. */
+    var row = null, prevRow = null, beforePrevRow = null;
+    var history = [], prevHistory = [], haveRow = false;
+
+    if (p.range) {
+      /* A CHOSEN RANGE, folded out of the daily rows on the spot.
+
+         The period before it is the same number of days ending the day
+         before it starts, which is what "vs prev" has to mean for a
+         comparison to be fair: thirty days against thirty, not against a
+         calendar month that happens to be thirty-one.
+
+         The chart gets the DAYS, not folded weeks, so ninety days is ninety
+         points and the client can see the shape of it. That is the part of
+         Ads Manager this was missing. */
+      row = foldRange(p.start, p.end);
+      if (row) {
+        var span = daysBetween(p.start, p.end);
+        var prevEnd = shiftDay(p.start, -1);
+        var prevStart = shiftDay(prevEnd, -(span - 1));
+        prevRow = foldRange(prevStart, prevEnd);
+        history = daysIn(p.start, p.end);
+        prevHistory = prevRow ? daysIn(prevStart, prevEnd) : [];
+        var beforeEnd = shiftDay(prevStart, -1);
+        beforePrevRow = foldRange(shiftDay(beforeEnd, -(span - 1)), beforeEnd);
+        haveRow = true;
+      }
+    } else if (p.week) {
       var at = -1;
       for (var k = 0; k < metricWeeks.length; k++) {
         if (metricWeeks[k].report_date === p.week) { at = k; break; }
       }
       if (at !== -1) {
-        var row = metricWeeks[at];
-        var prevRow = metricWeeks[at + 1] || null;
+        row = metricWeeks[at];
+        prevRow = metricWeeks[at + 1] || null;
         /* Oldest-first, ending at the selected week. */
-        var history = metricWeeks.slice(at, at + 8).slice().reverse();
-        var prevHistory = prevRow ? metricWeeks.slice(at + 1, at + 9).slice().reverse() : [];
+        history = metricWeeks.slice(at, at + 8).slice().reverse();
+        prevHistory = prevRow ? metricWeeks.slice(at + 1, at + 9).slice().reverse() : [];
+        beforePrevRow = metricWeeks[at + 2] || null;
+        haveRow = true;
+      }
+    }
 
+    if (haveRow) {
+      {
         Object.keys(WEEKLY_METRICS).forEach(function (platform) {
           if (!hasSection(platform)) return;
           var def = WEEKLY_METRICS[platform];
@@ -1976,12 +2270,19 @@
               platform: platform,
               period_start: row[win[0]] || row.period_start,
               period_end: row[win[1]] || row.period_end,
+              /* The period the ROW claims, kept beside the one this channel's
+                 figures actually cover. They match now that Search Console is
+                 collected for the day it is filed under; they differ only when
+                 the newest day or two is not finalised yet, and the note under
+                 the panel appears exactly then. */
+              row_period_start: row.period_start,
+              row_period_end: row.period_end,
               payload: payload, is_sample: false,
               report_date: row.report_date,
               refreshed_at: null
             };
           }
-          var prevPayload = prevRow ? weeklyPayload(platform, prevRow, prevHistory, metricWeeks[at + 2] || null) : null;
+          var prevPayload = prevRow ? weeklyPayload(platform, prevRow, prevHistory, beforePrevRow) : null;
           if (prevPayload) {
             prevReports[platform] = {
               platform: platform, payload: prevPayload,
@@ -1990,9 +2291,19 @@
             };
           }
         });
-        /* Consecutive collector weeks are always the same length, so a
-           week-over-week delta is always a fair comparison. */
-        prevComparable = !!prevRow;
+        /* A PREVIOUS PERIOD IS ONLY A COMPARISON IF IT IS THE SAME SIZE.
+
+           The window before a range is always asked for at the same length,
+           but history runs out: ask for the fourteen days before a fourteen
+           day range and you may get five, because that is all that was ever
+           collected. Showing "down 64%" against five days would be a
+           fabrication. Same tolerance as the list-neighbour check above. */
+        if (prevRow) {
+          var dNow = row.days_counted || 1, dPrev = prevRow.days_counted || 0;
+          prevComparable = Math.abs(dNow - dPrev) <= Math.max(dNow, dPrev) * 0.25;
+        } else {
+          prevComparable = false;
+        }
         weeklyRowForNotes = row;
         renderAll();
         return Promise.resolve();
@@ -2008,7 +2319,56 @@
       });
     });
   }
+  /* ---- Custom range ------------------------------------------------- *
+     "Custom range…" is not a period, it is a request for two dates, so it
+     opens the boxes and loads nothing until Apply. The boxes are seeded with
+     whatever period was showing, which makes the usual edit - nudge one end
+     of the range - a single click rather than two.                       */
+  var periodCustom = document.getElementById("pl-period-custom");
+  var periodFrom = document.getElementById("pl-period-from");
+  var periodTo = document.getElementById("pl-period-to");
+  var periodApply = document.getElementById("pl-period-apply");
+  var customPeriod = null;   /* the applied range, kept so the steppers can ignore it */
+
+  function openCustom() {
+    if (!periodCustom) return;
+    var cur = customPeriod || periods[parseInt(periodSel.value, 10)] || periods[0];
+    if (cur && periodFrom && periodTo) {
+      periodFrom.value = cur.start;
+      periodTo.value = cur.end;
+    }
+    /* Nothing later than yesterday can be chosen, because nothing later than
+       yesterday has been collected. The oldest day we hold is the other end. */
+    if (periodFrom && periodTo && metricDays.length) {
+      var oldest = metricDays[metricDays.length - 1].period_start;
+      periodFrom.min = periodTo.min = oldest;
+      periodFrom.max = periodTo.max = yesterday();
+    }
+    periodCustom.hidden = false;
+    if (periodFrom) periodFrom.focus();
+  }
+
+  function applyCustom() {
+    if (!periodFrom || !periodTo) return;
+    var from = periodFrom.value, to = periodTo.value;
+    if (!from || !to) return;
+    if (from > to) { var t = from; from = to; to = t; }   /* back to front is a slip, not an error */
+    customPeriod = rangePeriod("Custom", from, to);
+    loadPeriod(customPeriod);
+  }
+
+  if (periodApply) periodApply.addEventListener("click", applyCustom);
+  [periodFrom, periodTo].forEach(function (el) {
+    if (!el) return;
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); applyCustom(); }
+    });
+  });
+
   if (periodSel) periodSel.addEventListener("change", function () {
+    if (periodSel.value === "custom") { openCustom(); return; }
+    customPeriod = null;
+    if (periodCustom) periodCustom.hidden = true;
     var p = periods[parseInt(periodSel.value, 10)];
     syncPeriodSteppers();
     if (p) loadPeriod(p);

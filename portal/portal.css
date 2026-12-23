@@ -137,6 +137,22 @@ a:hover { color: var(--blue-hot); }
   font: inherit;
 }
 .pl-field input:focus { border-color: var(--blue); outline: none; }
+
+/* Show/hide password. The wrapper is added by auth.js around each password
+   box; the right-hand padding keeps a long password from running underneath
+   the button. Says "Show" rather than carrying an eye icon, because an eye
+   is ambiguous - half the web means "it is hidden, press to see" by it and
+   the other half means "it is showing". A word cannot be read backwards. */
+.pl-pw-wrap { position: relative; display: block; }
+.pl-pw-wrap input { padding-right: 4.1rem; }
+.pl-pw-toggle {
+  position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.03em;
+  color: var(--muted); padding: 0.35rem 0.5rem; border-radius: 6px;
+}
+.pl-pw-toggle:hover { color: var(--white); }
+.pl-pw-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .pl-row-between { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.4rem; }
 .pl-row-between label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); }
 .pl-note { font-size: 0.78rem; color: var(--dim); text-align: center; margin-top: 1.4rem; }
@@ -626,6 +642,29 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
   max-width: 15rem;
 }
 .pl-period-picker .pl-daterange:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+/* Custom range. The picker is a pill with everything inside it, so the two
+   date boxes sit in the pill too rather than dropping below and shoving the
+   page about. On a narrow screen the whole picker wraps instead. */
+.pl-period-custom {
+  display: flex; align-items: center; gap: 0.4rem;
+  padding: 0 0.5rem 0 0.35rem; border-left: 1px solid var(--line);
+}
+.pl-period-custom[hidden] { display: none; }
+.pl-period-custom label { display: flex; align-items: center; gap: 0.3rem; }
+.pl-period-custom span {
+  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em;
+  font-weight: 700; color: var(--dim);
+}
+.pl-period-custom input[type="date"] {
+  background: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--white); font: inherit; font-size: 0.8rem; padding: 0.3rem 0.45rem;
+}
+.pl-period-custom input[type="date"]:focus { border-color: var(--blue); outline: none; }
+.pl-btn.small { padding: 0.35rem 0.7rem; font-size: 0.75rem; border-radius: 8px; }
+@media (max-width: 900px) {
+  .pl-period-picker { flex-wrap: wrap; border-radius: 14px; }
+  .pl-period-custom { border-left: 0; width: 100%; padding: 0.4rem 0.6rem 0.6rem; }
+}
 /* NAME COLLISION, do not reuse: `.pl-step` already belongs to the onboarding
    checklist rows. These arrows are `.pl-wk-arrow`. */
 .pl-wk-arrow {
