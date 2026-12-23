@@ -7,45 +7,21 @@
 
   var app = document.getElementById("pl-app");
   var titleEl = document.getElementById("pl-view-title");
-  var periodSel = document.getElementById("pl-period");
+  /* THE DATE PICKER lives in its own module near the bottom of this file.
+     Everything it shows is already in memory, so opening it, paging its
+     months and staging a range all cost nothing; only Update loads a period.
+     These are the handles the rest of the file needs. */
   var periodWrap = document.getElementById("pl-period-wrap");
-  var periodPrev = document.getElementById("pl-period-prev");
-  var periodNext = document.getElementById("pl-period-next");
+  var drTrigger = document.getElementById("pl-dr-trigger");
+  var drPanel = document.getElementById("pl-dr-panel");
+  var drLabelEl = document.getElementById("pl-dr-label");
 
-  /* The whole control hides together - hiding only the <select> would leave
-     the arrows and the "Week" caption floating with nothing to change. */
+  /* The whole control hides together - hiding only the panel would leave the
+     trigger sitting there promising a choice that leads nowhere. */
   function setPeriodHidden(hide) {
     if (periodWrap) periodWrap.hidden = !!hide;
-    else if (periodSel) periodSel.hidden = !!hide;
+    if (hide) drClose();
   }
-  /* periods[0] is the newest week, so "earlier" moves DOWN the list. */
-  function syncPeriodSteppers() {
-    if (!periodSel) return;
-    /* On a custom range there is no "next" or "previous" entry to step to -
-       the list does not contain it - so both arrows go dead rather than
-       jumping somewhere the client did not ask for. */
-    if (periodSel.value === "custom") {
-      if (periodPrev) periodPrev.disabled = true;
-      if (periodNext) periodNext.disabled = true;
-      return;
-    }
-    var i = parseInt(periodSel.value, 10);
-    if (isNaN(i)) i = 0;
-    if (periodPrev) periodPrev.disabled = i >= periods.length - 1;
-    if (periodNext) periodNext.disabled = i <= 0;
-  }
-  function stepPeriod(by) {
-    if (!periodSel || !periods.length) return;
-    var i = parseInt(periodSel.value, 10);
-    if (isNaN(i)) i = 0;
-    var next = i + by;
-    if (next < 0 || next >= periods.length) return;
-    periodSel.value = String(next);
-    syncPeriodSteppers();
-    loadPeriod(periods[next]);
-  }
-  if (periodPrev) periodPrev.addEventListener("click", function () { stepPeriod(1); });
-  if (periodNext) periodNext.addEventListener("click", function () { stepPeriod(-1); });
 
   /* view key -> { title, platform (db enum), section (clients.sections entry) } */
   var VIEWS = {
@@ -1174,9 +1150,14 @@
         { col: "google_avg_cpc",     label: "Avg. CPC",      fmt: "money2" },
         { col: "google_conversions", label: "Conversions",   fmt: "decimal" },
         { col: "google_cost_conv",   label: "Cost / conv.",  fmt: "money2" },
-        { col: "google_conv_rate",   label: "Conv. rate",    fmt: "percent" }
+        { col: "google_conv_rate",   label: "Conv. rate",    fmt: "percent" },
+        { col: "google_conv_value",  label: "Conv. value",   fmt: "money",  only: "ecommerce" },
+        { col: "google_roas",        label: "ROAS",          fmt: "x",      only: "ecommerce" }
       ],
-      cards: ["google_cost", "google_clicks", "google_conversions"],
+      cards: {
+        service:   ["google_cost", "google_clicks", "google_conversions"],
+        ecommerce: ["google_cost", "google_conv_value", "google_roas"]
+      },
       metrics: { spend: "google_cost", leads: "google_conversions", conversion_value: "google_conv_value" },
       trend: [
         { col: "google_cost",        label: "Cost ($)",    color: "blue", fill: true },
@@ -1457,7 +1438,8 @@
      and it is written down here so it is never mistaken for an oversight. */
 
   var SUM_COLUMNS = [
-    "google_clicks", "google_cost", "google_conversions", "google_impr",
+    "google_clicks", "google_cost", "google_conversions", "google_conv_value",
+    "google_impr",
     "gsc_total_clicks", "gsc_total_impressions", "gsc_generative_ai_impressions",
     "meta_amount_spent", "meta_impressions", "meta_results", "meta_reach",
     "meta_clicks_all", "meta_link_clicks", "meta_unique_clicks_all",
@@ -1474,6 +1456,8 @@
     google_ctr:        { num: "google_clicks", den: "google_impr", scale: 100, dp: 2 },
     google_avg_cpc:    { num: "google_cost", den: "google_clicks", dp: 2 },
     google_conv_rate:  { num: "google_conversions", den: "google_clicks", scale: 100, dp: 2 },
+    /* Same rule as Meta's: the period's revenue over the period's spend. */
+    google_roas:       { num: "google_conv_value", den: "google_cost", dp: 2 },
     gsc_average_ctr:   { num: "gsc_total_clicks", den: "gsc_total_impressions", scale: 100, dp: 1 },
     meta_ctr_all:      { num: "meta_clicks_all", den: "meta_impressions", scale: 100, dp: 2 },
     meta_cpc_all:      { num: "meta_amount_spent", den: "meta_clicks_all", dp: 2 },
@@ -1710,46 +1694,90 @@
              display: label + " · " + fmtRange(start, end) };
   }
 
-  /* The presets, newest-ending-first. "This month" is month-to-date up to
-     yesterday; in the first day or two of a month that is a very short period
-     and it says so by showing its own dates. */
-  function presetPeriods() {
+  /* The named periods Ads Manager offers, in its order, plus the completed
+     weeks underneath. A preset is DEFINED here and JUDGED here: one whose
+     days were never collected is still listed, so the list reads the same
+     every time, but it cannot be chosen - a number under a heading it does
+     not answer to is worse than no number.
+
+     "Today" and "Today and yesterday" are permanently in that state. The
+     collectors only ever store a day that has finished, so today's figures
+     arrive tonight. Ads Manager can offer today because it reads live; we
+     say so instead of quietly showing a short day. */
+  var DR_MONTHS = ["January", "February", "March", "April", "May", "June",
+                   "July", "August", "September", "October", "November", "December"];
+  var DR_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  function firstOf(iso) { return iso.slice(0, 8) + "01"; }
+  function sunOf(iso) {
+    return shiftDay(iso, -new Date(iso + "T00:00:00Z").getUTCDay());
+  }
+  function quarterStart(iso) {
+    var m = Number(iso.slice(5, 7)) - 1;
+    var q = m - (m % 3) + 1;
+    return iso.slice(0, 5) + (q < 10 ? "0" : "") + q + "-01";
+  }
+  function drFmtDay(iso) {
+    return DR_MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3) + " " +
+           Number(iso.slice(8, 10)) + ", " + iso.slice(0, 4);
+  }
+  function drOldest() {
+    return metricDays.length ? metricDays[metricDays.length - 1].period_start : null;
+  }
+
+  function drDefs() {
     var y = yesterday();
-    if (!metricDays.length) return [];
-    var oldest = metricDays[metricDays.length - 1].period_start;
-    var out = [];
-
-    /* A preset is clamped to the oldest day we hold, so "Last 90 days" on a
-       client with three weeks of history is the three weeks. That is honest -
-       the dates are on the option - but it makes 30 and 90 the SAME period,
-       and offering the same period three times under three names is just
-       clutter. Only the first one that reaches the start of history is kept. */
-    var reachedStart = false;
-    [7, 14, 30, 90].forEach(function (n) {
-      if (reachedStart) return;
-      var start = shiftDay(y, -(n - 1));
-      if (start <= oldest) { start = oldest; reachedStart = true; }
-      out.push(rangePeriod("Last " + n + " days", start, y));
+    var today = isoDay(new Date());
+    var oldest = drOldest();
+    var defs = [];
+    function add(key, label, start, end, group) {
+      defs.push({ key: key, label: label, start: start, end: end, group: group });
+    }
+    add("today", "Today", today, today, "popular");
+    add("yesterday", "Yesterday", y, y, "popular");
+    [7, 14, 28, 30].forEach(function (n) {
+      add("last_" + n + "d", "Last " + n + " days", shiftDay(y, -(n - 1)), y, "popular");
     });
+    add("this_week", "This week", sunOf(y), y, "popular");
 
-    var firstOfThis = y.slice(0, 8) + "01";
-    if (firstOfThis <= y) out.push(rangePeriod("This month", firstOfThis, y));
+    add("last_2_days", "Today and yesterday", y, today, "more");
+    var lastSat = shiftDay(sunOf(y), -1);
+    add("last_week", "Last week", shiftDay(lastSat, -6), lastSat, "more");
+    add("this_month", "This month", firstOf(y), y, "more");
+    var lastMonthEnd = shiftDay(firstOf(y), -1);
+    add("last_month", "Last month", firstOf(lastMonthEnd), lastMonthEnd, "more");
+    var qs = quarterStart(y);
+    add("this_quarter", "This quarter", qs, y, "more");
+    var lastQEnd = shiftDay(qs, -1);
+    add("last_quarter", "Last quarter", quarterStart(lastQEnd), lastQEnd, "more");
+    add("this_year", "This year", y.slice(0, 4) + "-01-01", y, "more");
+    var ly = String(Number(y.slice(0, 4)) - 1);
+    add("last_year", "Last year", ly + "-01-01", ly + "-12-31", "more");
+    if (oldest) add("maximum", "Maximum", oldest, y, "more");
 
-    var lastMonthEnd = shiftDay(firstOfThis, -1);
-    var firstOfLast = lastMonthEnd.slice(0, 8) + "01";
-    out.push(rangePeriod("Last month", firstOfLast, lastMonthEnd));
+    defs.forEach(function (d) {
+      if (d.end > y) { d.off = true; d.why = "tonight"; }
+      else if (!daysIn(d.start, d.end).length) { d.off = true; d.why = "no data"; }
+    });
+    return defs;
+  }
 
-    /* A preset covering days nobody ever collected is not an option, it is a
-       dead end that renders an empty dashboard. Most often it is "Last month"
-       on a client we started this month. */
-    out = out.filter(function (p) { return daysIn(p.start, p.end).length > 0; });
-
-    /* The completed weeks stay on the list underneath the presets. They are
-       what the weekly note and the client's own habit are built around, and
-       dropping them to make room for ranges would have taken something away.
-       The week in progress is still left out - see rollUp. */
+  /* `periods` is what the rest of the file reads: every choosable period,
+     presets first, then the weeks. Order no longer carries meaning for a
+     range - a range works out its own previous window by shifting its own
+     length back, in loadPeriod - so this is a menu, not a timeline. */
+  function presetPeriods() {
+    if (!metricDays.length) return [];
+    var out = [];
+    drDefs().forEach(function (d) {
+      if (d.off) return;
+      var pp = rangePeriod(d.label, d.start, d.end);
+      pp.key = d.key;
+      out.push(pp);
+    });
     metricWeeks.forEach(function (r) {
       out.push({ start: r.period_start, end: r.period_end, week: r.report_date,
+                 key: "wk:" + r.report_date,
                  label: fmtRange(r.period_start, r.period_end),
                  display: fmtRange(r.period_start, r.period_end) });
     });
@@ -2119,24 +2147,8 @@
        with history but no collector runs yet still sees something. */
     if (metricWeeks.length) {
       periods = presetPeriods();
-      if (periodSel) {
-        /* Presets first, then the completed weeks, with a divider so the two
-           kinds are not mistaken for one list. "Custom range" is last and is
-           handled in the change handler rather than being a period of its
-           own - picking it opens the two date boxes. */
-        var presetCount = periods.length - metricWeeks.length;
-        periodSel.innerHTML =
-          periods.map(function (pp, i) {
-            var head = "";
-            if (i === 0) head = '<optgroup label="Ranges">';
-            if (i === presetCount) head = "</optgroup><optgroup label=\"Weeks\">";
-            return head + '<option value="' + i + '">' + esc(pp.display || pp.label) + "</option>";
-          }).join("") +
-          "</optgroup>" +
-          '<option value="custom">Custom range…</option>';
-        setPeriodHidden(!periods.length || currentView === "onboarding" || currentView === "weekly");
-        syncPeriodSteppers();
-      }
+      setPeriodHidden(!periods.length || currentView === "onboarding" || currentView === "weekly");
+      drRender();
       return Promise.resolve(periods);
     }
     /* Scope every read to one client explicitly. A client is already confined to
@@ -2158,13 +2170,8 @@
           out.push({ start: row.period_start, end: row.period_end, label: fmtRange(row.period_start, row.period_end) });
         });
         periods = out;
-        if (periodSel) {
-          periodSel.innerHTML = out.map(function (p, i) {
-            return '<option value="' + i + '">' + esc(p.label) + "</option>";
-          }).join("");
-          setPeriodHidden(!out.length || currentView === "onboarding" || currentView === "weekly");
-          syncPeriodSteppers();
-        }
+        setPeriodHidden(!out.length || currentView === "onboarding" || currentView === "weekly");
+        drRender();
         return out;
       });
   }
@@ -2188,6 +2195,7 @@
 
   function loadPeriod(p) {
     current = p;
+    drSetApplied(p);
     reports = {};
     prevReports = {};
     prevComparable = false;
@@ -2238,6 +2246,9 @@
         prevRow = foldRange(prevStart, prevEnd);
         history = daysIn(p.start, p.end);
         prevHistory = prevRow ? daysIn(prevStart, prevEnd) : [];
+        /* Said in full, because the presets are a menu now and the entry
+           under this one in the list is not the window being compared. */
+        prevLabel = fmtRange(prevStart, prevEnd);
         var beforeEnd = shiftDay(prevStart, -1);
         beforePrevRow = foldRange(shiftDay(beforeEnd, -(span - 1)), beforeEnd);
         haveRow = true;
@@ -2319,59 +2330,316 @@
       });
     });
   }
-  /* ---- Custom range ------------------------------------------------- *
-     "Custom range…" is not a period, it is a request for two dates, so it
-     opens the boxes and loads nothing until Apply. The boxes are seeded with
-     whatever period was showing, which makes the usual edit - nudge one end
-     of the range - a single click rather than two.                       */
-  var periodCustom = document.getElementById("pl-period-custom");
-  var periodFrom = document.getElementById("pl-period-from");
-  var periodTo = document.getElementById("pl-period-to");
-  var periodApply = document.getElementById("pl-period-apply");
-  var customPeriod = null;   /* the applied range, kept so the steppers can ignore it */
+  /* ================================================================== *
+     THE DATE PICKER
 
-  function openCustom() {
-    if (!periodCustom) return;
-    var cur = customPeriod || periods[parseInt(periodSel.value, 10)] || periods[0];
-    if (cur && periodFrom && periodTo) {
-      periodFrom.value = cur.start;
-      periodTo.value = cur.end;
-    }
-    /* Nothing later than yesterday can be chosen, because nothing later than
-       yesterday has been collected. The oldest day we hold is the other end. */
-    if (periodFrom && periodTo && metricDays.length) {
-      var oldest = metricDays[metricDays.length - 1].period_start;
-      periodFrom.min = periodTo.min = oldest;
-      periodFrom.max = periodTo.max = yesterday();
-    }
-    periodCustom.hidden = false;
-    if (periodFrom) periodFrom.focus();
+     Built to match Meta Ads Manager's, because that is the picker Rudy and
+     the clients already read: presets down the left, two months of calendar
+     on the right, two date boxes, and NOTHING HAPPENS UNTIL UPDATE. Staging
+     a choice and applying it are separate on purpose - half a range picked
+     by one click should not reload the dashboard.
+
+     Every day it offers comes from metricDays, already in memory, so paging
+     the months and staging a range cost no request.
+     ================================================================== */
+  var drRail = document.getElementById("pl-dr-rail");
+  var drMonthA = document.getElementById("pl-dr-month-a");
+  var drMonthB = document.getElementById("pl-dr-month-b");
+  var drPrevBtn = document.getElementById("pl-dr-prev");
+  var drNextBtn = document.getElementById("pl-dr-next");
+  var drFromEl = document.getElementById("pl-dr-from");
+  var drToEl = document.getElementById("pl-dr-to");
+  var drNote = document.getElementById("pl-dr-note");
+  var drTz = document.getElementById("pl-dr-tz");
+  var drCancelBtn = document.getElementById("pl-dr-cancel");
+  var drUpdateBtn = document.getElementById("pl-dr-update");
+
+  var drMore = false;      /* has "See more" been clicked */
+  var drKey = null;        /* the staged preset's key, or "custom" */
+  var drFrom = null, drTo = null;   /* the staged range */
+  var drAnchor = null;     /* first click of a two-click range */
+  var drLeft = null;       /* ISO first-of-month shown in the LEFT calendar */
+
+  function addMonths(iso, n) {
+    var y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)) - 1 + n;
+    y += Math.floor(m / 12);
+    m = ((m % 12) + 12) % 12;
+    return y + "-" + (m < 9 ? "0" : "") + (m + 1) + "-01";
   }
 
-  function applyCustom() {
-    if (!periodFrom || !periodTo) return;
-    var from = periodFrom.value, to = periodTo.value;
-    if (!from || !to) return;
-    if (from > to) { var t = from; from = to; to = t; }   /* back to front is a slip, not an error */
-    customPeriod = rangePeriod("Custom", from, to);
-    loadPeriod(customPeriod);
+  /* What the trigger says, in Ads Manager's words: the preset's name, then
+     the dates it actually resolved to. The dates are not decoration - "Last
+     30 days" means nothing to someone checking a figure against an invoice. */
+  function drTriggerLabel(pp) {
+    if (!pp) return "Select a period";
+    var span = drFmtDay(pp.start) + " - " + drFmtDay(pp.end);
+    if (pp.week) return span;
+    return (pp.label || "Custom") + ": " + span;
+  }
+  function drSetApplied(pp) {
+    if (drLabelEl) drLabelEl.textContent = drTriggerLabel(pp);
   }
 
-  if (periodApply) periodApply.addEventListener("click", applyCustom);
-  [periodFrom, periodTo].forEach(function (el) {
+  function drOptHtml(key, label, off, why) {
+    return '<button class="pl-dr-opt" type="button" role="radio" data-key="' + esc(key) +
+           '" aria-checked="' + (drKey === key ? "true" : "false") + '"' +
+           (off ? " disabled" : "") + '>' +
+           '<span class="pl-dr-radio"></span><span>' + esc(label) + "</span>" +
+           (why ? '<span class="pl-dr-opt-why">' + esc(why) + "</span>" : "") +
+           "</button>";
+  }
+
+  function drRenderRail() {
+    if (!drRail) return;
+    var defs = drDefs(), h = "";
+    h += '<p class="pl-dr-head">Popular</p>';
+    defs.forEach(function (d) {
+      if (d.group === "popular") h += drOptHtml(d.key, d.label, d.off, d.why);
+    });
+    h += drOptHtml("custom", "Custom", false, "");
+    if (drMore) {
+      h += '<p class="pl-dr-head">More</p>';
+      defs.forEach(function (d) {
+        if (d.group === "more") h += drOptHtml(d.key, d.label, d.off, d.why);
+      });
+    } else {
+      h += '<button class="pl-dr-more" type="button" data-more="1">See more</button>';
+    }
+    /* The completed weeks stay on the list. They are what the weekly note and
+       the client's own habit are built around; Ads Manager has no equivalent
+       and dropping them to look more like it would take something away. */
+    if (metricWeeks.length) {
+      h += '<p class="pl-dr-head">Report weeks</p>';
+      /* The most recent twelve. A client with a year of history has fifty of
+         these and a rail that scrolls past everything else; any older week is
+         still reachable by picking its two dates. */
+      metricWeeks.slice(0, 12).forEach(function (r) {
+        h += drOptHtml("wk:" + r.report_date,
+                       fmtRange(r.period_start, r.period_end), false, "");
+      });
+    }
+    drRail.innerHTML = h;
+  }
+
+  function drMonthHtml(mIso, side) {
+    var yr = Number(mIso.slice(0, 4)), mo = Number(mIso.slice(5, 7)) - 1;
+    var lead = new Date(Date.UTC(yr, mo, 1)).getUTCDay();
+    var count = new Date(Date.UTC(yr, mo + 1, 0)).getUTCDate();
+    var oldest = drOldest(), newest = yesterday();
+    /* Month and year are dropdowns, not just text, because a client with a
+       year of history should not have to click the arrow eleven times to
+       reach January. Ads Manager does the same. */
+    var oldestY = drOldest(), newestY = yesterday();
+    var h = '<div class="pl-dr-mhead">';
+    h += '<select class="pl-dr-sel" data-jump="m" data-side="' + side + '">';
+    for (var mi = 0; mi < 12; mi++) {
+      h += '<option value="' + mi + '"' + (mi === mo ? " selected" : "") + ">" +
+           esc(DR_MONTHS[mi].slice(0, 3)) + "</option>";
+    }
+    h += "</select>";
+    h += '<select class="pl-dr-sel" data-jump="y" data-side="' + side + '">';
+    var y0 = Number((oldestY || newestY).slice(0, 4)), y1 = Number(newestY.slice(0, 4));
+    for (var yy = y0; yy <= y1; yy++) {
+      h += '<option value="' + yy + '"' + (yy === yr ? " selected" : "") + ">" + yy + "</option>";
+    }
+    h += "</select></div>";
+    h += '<div class="pl-dr-grid">';
+    DR_DOW.forEach(function (d) { h += '<div class="pl-dr-dow">' + d + "</div>"; });
+    for (var i = 0; i < lead; i++) h += '<span class="pl-dr-day is-empty"></span>';
+    for (var d = 1; d <= count; d++) {
+      var iso = mIso.slice(0, 8) + (d < 10 ? "0" : "") + d;
+      /* A day outside what was ever collected cannot be picked. Ads Manager
+         greys out the future for the same reason: there is nothing there. */
+      var usable = !!oldest && iso >= oldest && iso <= newest;
+      var cls = "pl-dr-day";
+      if (drFrom && drTo && iso >= drFrom && iso <= drTo) {
+        cls += (iso === drFrom || iso === drTo) ? " is-end" : " in-range";
+      }
+      h += '<button class="' + cls + '" type="button" data-day="' + iso + '"' +
+           (usable ? "" : " disabled") + ">" + d + "</button>";
+    }
+    return h + "</div>";
+  }
+
+  function drRender() {
+    if (!drPanel) return;
+    var oldest = drOldest(), newest = yesterday();
+    if (!drLeft) drLeft = addMonths(firstOf(newest), -1);
+
+    drRenderRail();
+    if (drMonthA) drMonthA.innerHTML = drMonthHtml(drLeft, "a");
+    if (drMonthB) drMonthB.innerHTML = drMonthHtml(addMonths(drLeft, 1), "b");
+
+    if (drFromEl) {
+      drFromEl.value = drFrom || "";
+      drFromEl.min = drToEl.min = oldest || "";
+      drFromEl.max = drToEl.max = newest;
+    }
+    if (drToEl) drToEl.value = drTo || "";
+
+    if (drPrevBtn) drPrevBtn.disabled = !oldest || drLeft <= firstOf(oldest);
+    if (drNextBtn) drNextBtn.disabled = addMonths(drLeft, 1) >= firstOf(newest);
+
+    /* THE RANGE AND ITS COVERAGE ARE TWO DIFFERENT THINGS. A preset names a
+       span of calendar; what we hold for it may be less, because collection
+       started when it started. Saying so here is the difference between a
+       total the client can check and one that quietly understates. */
+    var covered = (drFrom && drTo) ? daysIn(drFrom, drTo).length : 0;
+    var span = (drFrom && drTo) ? daysBetween(drFrom, drTo) : 0;
+    if (drNote) {
+      drNote.textContent = !span ? ""
+        : !covered ? "Nothing was collected in these dates."
+        : covered < span ? covered + " of these " + span + " days have been collected."
+        : "";
+    }
+    if (drUpdateBtn) drUpdateBtn.disabled = !covered;
+    if (drTz) drTz.textContent = "Each day is counted in the ad account's own time zone.";
+  }
+
+  function drStage(key) {
+    drKey = key;
+    if (key === "custom") { drAnchor = null; drRender(); return; }
+    var hit = null;
+    if (key.indexOf("wk:") === 0) {
+      metricWeeks.forEach(function (r) {
+        if ("wk:" + r.report_date === key) hit = { start: r.period_start, end: r.period_end };
+      });
+    } else {
+      drDefs().forEach(function (d) { if (d.key === key) hit = d; });
+    }
+    if (!hit) return;
+    drFrom = hit.start; drTo = hit.end; drAnchor = null;
+    drLeft = addMonths(firstOf(drTo), -1);
+    var oldest = drOldest();
+    if (oldest && drLeft < firstOf(oldest)) drLeft = firstOf(oldest);
+    drRender();
+  }
+
+  function drOpen() {
+    if (!drPanel) return;
+    /* Opens on whatever is showing, so the usual edit - nudge one end of the
+       range - is one click, not a fresh start. */
+    if (current) {
+      drKey = current.key || "custom";
+      drFrom = current.start; drTo = current.end;
+      drLeft = addMonths(firstOf(current.end), -1);
+      var oldest = drOldest();
+      if (oldest && drLeft < firstOf(oldest)) drLeft = firstOf(oldest);
+    }
+    drAnchor = null;
+    drPanel.hidden = false;
+    if (drTrigger) drTrigger.setAttribute("aria-expanded", "true");
+    drRender();
+  }
+  function drClose() {
+    if (!drPanel || drPanel.hidden) return;
+    drPanel.hidden = true;
+    if (drTrigger) drTrigger.setAttribute("aria-expanded", "false");
+  }
+  function drApply() {
+    if (!drFrom || !drTo) return;
+    var pp = null;
+    for (var i = 0; i < periods.length; i++) {
+      if (periods[i].start === drFrom && periods[i].end === drTo) { pp = periods[i]; break; }
+    }
+    if (!pp) { pp = rangePeriod("Custom", drFrom, drTo); pp.key = "custom"; }
+    drClose();
+    drSetApplied(pp);
+    loadPeriod(pp);
+  }
+
+  if (drTrigger) drTrigger.addEventListener("click", function () {
+    if (drPanel && drPanel.hidden) drOpen(); else drClose();
+  });
+  if (drCancelBtn) drCancelBtn.addEventListener("click", drClose);
+  if (drUpdateBtn) drUpdateBtn.addEventListener("click", drApply);
+  if (drPrevBtn) drPrevBtn.addEventListener("click", function () {
+    drLeft = addMonths(drLeft, -1); drRender();
+  });
+  if (drNextBtn) drNextBtn.addEventListener("click", function () {
+    drLeft = addMonths(drLeft, 1); drRender();
+  });
+
+  if (drRail) drRail.addEventListener("click", function (e) {
+    var more = e.target.closest ? e.target.closest("[data-more]") : null;
+    if (more) { drMore = true; drRender(); return; }
+    var opt = e.target.closest ? e.target.closest(".pl-dr-opt") : null;
+    if (opt && !opt.disabled) drStage(opt.getAttribute("data-key"));
+  });
+
+  /* Two clicks make a range, the way Ads Manager does it: the first names a
+     day, the second says how far it runs. Clicked back to front is a slip,
+     not an error, so the two swap. */
+  function drDayClick(e) {
+    var btn = e.target.closest ? e.target.closest("[data-day]") : null;
+    if (!btn || btn.disabled) return;
+    var iso = btn.getAttribute("data-day");
+    if (drAnchor === null) { drAnchor = iso; drFrom = iso; drTo = iso; }
+    else {
+      drFrom = drAnchor < iso ? drAnchor : iso;
+      drTo = drAnchor < iso ? iso : drAnchor;
+      drAnchor = null;
+    }
+    drKey = "custom";
+    drRender();
+  }
+  if (drMonthA) drMonthA.addEventListener("click", drDayClick);
+  if (drMonthB) drMonthB.addEventListener("click", drDayClick);
+
+  /* Jumping by month or year moves the PAIR. The right calendar is always the
+     month after the left one, so choosing March on the right puts February on
+     the left - the two never come apart or show the same month twice. */
+  function drJump(e) {
+    var sel = e.target;
+    if (!sel.matches || !sel.matches("[data-jump]")) return;
+    var side = sel.getAttribute("data-side");
+    var shown = side === "b" ? addMonths(drLeft, 1) : drLeft;
+    var yr = Number(shown.slice(0, 4)), mo = Number(shown.slice(5, 7)) - 1;
+    if (sel.getAttribute("data-jump") === "m") mo = Number(sel.value);
+    else yr = Number(sel.value);
+    var want = yr + "-" + (mo < 9 ? "0" : "") + (mo + 1) + "-01";
+    drLeft = side === "b" ? addMonths(want, -1) : want;
+    drRender();
+  }
+  if (drMonthA) drMonthA.addEventListener("change", drJump);
+  if (drMonthB) drMonthB.addEventListener("change", drJump);
+
+  function drTyped() {
+    var f = drFromEl.value, t = drToEl.value;
+    if (!f || !t) return;
+    if (f > t) { var sw = f; f = t; t = sw; }
+    drFrom = f; drTo = t; drKey = "custom"; drAnchor = null;
+    drLeft = addMonths(firstOf(drTo), -1);
+    drRender();
+  }
+  [drFromEl, drToEl].forEach(function (el) {
     if (!el) return;
+    el.addEventListener("change", drTyped);
     el.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); applyCustom(); }
+      if (e.key === "Enter") { e.preventDefault(); drTyped(); drApply(); }
     });
   });
 
-  if (periodSel) periodSel.addEventListener("change", function () {
-    if (periodSel.value === "custom") { openCustom(); return; }
-    customPeriod = null;
-    if (periodCustom) periodCustom.hidden = true;
-    var p = periods[parseInt(periodSel.value, 10)];
-    syncPeriodSteppers();
-    if (p) loadPeriod(p);
+  /* Clicking away closes it, like any menu. Escape does too, and puts focus
+     back where it came from.
+
+     A click INSIDE the picker is stopped here rather than tested for down in
+     the document handler, because choosing a preset re-renders the rail: by
+     the time that handler ran, the button that was clicked had already been
+     replaced and was no longer a descendant of anything, so "did this click
+     land outside?" answered yes and the panel shut on every choice. */
+  if (periodWrap) periodWrap.addEventListener("click", function (e) {
+    e.stopPropagation();
+  });
+  document.addEventListener("click", function () {
+    if (!drPanel || drPanel.hidden) return;
+    drClose();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && drPanel && !drPanel.hidden) {
+      drClose();
+      if (drTrigger) drTrigger.focus();
+    }
   });
 
   /* ---------------- boot ---------------- */
@@ -2392,7 +2660,16 @@
       return loadPeriods();
     }).then(function (list) {
       showView(start);
-      return loadPeriod(list[0] || null);
+      /* Ads Manager opens on Last 30 days and so does this. The first entry
+         in the list is "Yesterday", which is a true period but a poor first
+         impression: one day of figures, every delta against the day before.
+         Fall back down the list if a client does not have 30 days yet. */
+      var first = null;
+      ["last_30d", "last_14d", "last_7d", "maximum"].forEach(function (k) {
+        if (first) return;
+        for (var i = 0; i < list.length; i++) if (list[i].key === k) { first = list[i]; break; }
+      });
+      return loadPeriod(first || list[0] || null);
     });
   });
 

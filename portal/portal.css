@@ -715,3 +715,173 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
   padding: 0.12rem 0.5rem; margin-left: 0.5rem; vertical-align: middle;
   white-space: nowrap;
 }
+
+/* ====================================================================
+   DATE RANGE PICKER
+
+   Modelled on Meta Ads Manager's, down to the palette, because that is
+   the picker Rudy and the clients already know how to read. The colours
+   and sizes below were measured off Ads Manager's own computed styles
+   on 2026-12-23 rather than guessed:
+
+     #0A78BE  selected day, primary button          rgb(10,120,190)
+     #E1EDF7  a day inside the staged range         rgb(225,237,247)
+     #C3DCF5  the same day under the cursor         rgb(195,220,245)
+     #1C2B33  body text                             rgb(28,43,51)
+     #0061A0  a day that can be chosen              rgb(0,97,160)
+     day cell 30x24, radius 4px, 14px; buttons 36px tall, 12px.
+
+   Meta's own font stack is Roboto; the portal keeps its own face so the
+   picker still looks like part of the portal rather than a pasted-in
+   screenshot. Everything else is theirs.
+   ==================================================================== */
+/* overflow is reset explicitly: the old picker was a <select> in a row that
+   clipped itself, and an absolutely-positioned panel inside a clipped box is
+   open, laid out, and invisible. */
+.pl-period-picker { position: relative; overflow: visible; }
+
+.pl-dr-trigger {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 12px;
+  background: #fff; color: #1c2b33;
+  border: 1px solid #c9ced2; border-radius: 4px;
+  font: inherit; font-size: 13px; line-height: 1; cursor: pointer;
+  max-width: 100%;
+}
+.pl-dr-trigger:hover { background: #f1f4f7; }
+.pl-dr-trigger:focus-visible { outline: 2px solid #0a78be; outline-offset: 1px; }
+.pl-dr-cal-icon { width: 15px; height: 15px; flex: 0 0 auto; color: #1c2b33; }
+#pl-dr-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-dr-caret {
+  flex: 0 0 auto; width: 0; height: 0; margin-left: 2px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 5px solid #1c2b33;
+}
+
+.pl-dr-panel {
+  position: absolute; z-index: 60; top: calc(100% + 6px); right: 0;
+  display: flex; background: #fff;
+  border: 1px solid #dfe2e6; border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  color: #1c2b33; font-size: 13px;
+}
+.pl-dr-panel[hidden] { display: none; }
+
+/* ---- the preset rail ---- */
+.pl-dr-rail {
+  /* Wide enough for "Today and yesterday" and its reason on one line. Too
+     narrow and the rail grows a sideways scrollbar nobody wants. */
+  width: 240px; flex: 0 0 240px; padding: 12px 0;
+  border-right: 1px solid #dfe2e6;
+  max-height: 420px; overflow-y: auto; overflow-x: hidden;
+}
+.pl-dr-head {
+  padding: 8px 16px 4px; margin: 0;
+  font-size: 12px; font-weight: 600; color: #1c2b33;
+}
+.pl-dr-opt {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 6px 16px;
+  background: none; border: 0; text-align: left;
+  font: inherit; font-size: 13px; color: #1c2b33; cursor: pointer;
+}
+.pl-dr-opt:hover:not(:disabled) { background: #f1f4f7; }
+.pl-dr-opt:disabled { color: rgba(28, 43, 51, .45); cursor: default; }
+.pl-dr-radio {
+  flex: 0 0 auto; width: 14px; height: 14px; border-radius: 50%;
+  border: 1px solid #8a9299; background: #fff; position: relative;
+}
+.pl-dr-opt:disabled .pl-dr-radio { border-color: #c9ced2; }
+.pl-dr-opt[aria-checked="true"] .pl-dr-radio { border-color: #0a78be; border-width: 4px; }
+/* The label stays on one line and the reason sits after it. Left to wrap,
+   "Today and yesterday" became three lines with the word "tonight" stranded
+   beside them. */
+.pl-dr-opt span:not(.pl-dr-radio):not(.pl-dr-opt-why) { white-space: nowrap; }
+.pl-dr-opt-why { margin-left: auto; padding-left: 8px; font-size: 11px; color: rgba(28, 43, 51, .45); }
+.pl-dr-more {
+  display: block; width: 100%; padding: 8px 16px;
+  background: none; border: 0; text-align: left;
+  font: inherit; font-size: 13px; color: #0061a0; cursor: pointer;
+}
+.pl-dr-more:hover { text-decoration: underline; }
+
+/* ---- the two calendars ---- */
+.pl-dr-main { padding: 12px 16px 10px; }
+.pl-dr-cals { display: flex; align-items: flex-start; gap: 4px; }
+.pl-dr-nav {
+  flex: 0 0 auto; width: 24px; height: 24px; margin-top: 2px;
+  background: none; border: 0; border-radius: 4px;
+  color: #1c2b33; font-size: 18px; line-height: 1; cursor: pointer;
+}
+.pl-dr-nav:hover:not(:disabled) { background: #f1f4f7; }
+.pl-dr-nav:disabled { color: rgba(28, 43, 51, .3); cursor: default; }
+.pl-dr-nav-next { margin-left: auto; }
+.pl-dr-month { width: 224px; }
+.pl-dr-mhead {
+  display: flex; justify-content: center; gap: 10px;
+  margin-bottom: 6px; font-size: 13px; font-weight: 600;
+}
+.pl-dr-grid { display: grid; grid-template-columns: repeat(7, 32px); }
+.pl-dr-dow {
+  height: 24px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: rgba(28, 43, 51, .65);
+}
+.pl-dr-day {
+  height: 24px; margin: 1px 0; padding: 0;
+  background: none; border: 0; border-radius: 4px;
+  font: inherit; font-size: 14px; color: #0061a0; cursor: pointer;
+}
+.pl-dr-day.is-empty { visibility: hidden; }
+.pl-dr-day:disabled { color: rgba(28, 43, 51, .45); cursor: default; }
+.pl-dr-day.in-range { background: #e1edf7; border-radius: 0; }
+.pl-dr-day.in-range:hover:not(:disabled) { background: #c3dcf5; }
+.pl-dr-day.is-end { background: #0a78be; color: #fff; border-radius: 4px; }
+.pl-dr-day.is-start.in-range { border-radius: 4px 0 0 4px; }
+.pl-dr-day.is-stop.in-range { border-radius: 0 4px 4px 0; }
+.pl-dr-day:hover:not(:disabled):not(.in-range):not(.is-end) { background: #f1f4f7; }
+
+/* ---- the footer ---- */
+.pl-dr-foot { margin-top: 12px; }
+.pl-dr-inputs { display: flex; align-items: center; gap: 8px; }
+.pl-dr-dot {
+  width: 10px; height: 10px; border-radius: 50%; background: #0a78be; flex: 0 0 auto;
+}
+.pl-dr-inputs input[type="date"] {
+  height: 34px; padding: 0 10px; font: inherit; font-size: 13px;
+  color: #1c2b33; background: #fff;
+  border: 1px solid #c9ced2; border-radius: 4px;
+}
+.pl-dr-dash { color: rgba(28, 43, 51, .6); }
+.pl-dr-note { margin: 8px 0 0; font-size: 12px; color: rgba(28, 43, 51, .6); min-height: 1em; }
+.pl-dr-note:empty { display: none; }
+.pl-dr-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.pl-dr-cancel, .pl-dr-update {
+  height: 36px; padding: 0 16px; border-radius: 4px; border: 0;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.pl-dr-cancel { background: none; color: #1c2b33; }
+.pl-dr-cancel:hover { background: #f1f4f7; }
+.pl-dr-update { background: #0a78be; color: #fff; }
+.pl-dr-update:hover { background: #0a6aa8; }
+.pl-dr-update:disabled { background: #b9c3cb; cursor: default; }
+.pl-dr-tz { margin: 8px 0 0; font-size: 12px; color: rgba(28, 43, 51, .6); }
+
+/* On a phone the two calendars will not sit side by side, so the panel
+   goes full width and shows one month at a time. */
+@media (max-width: 760px) {
+  .pl-dr-panel { position: fixed; left: 8px; right: 8px; top: 64px; flex-direction: column; }
+  .pl-dr-rail { width: auto; flex: 0 0 auto; max-height: 180px; border-right: 0; border-bottom: 1px solid #dfe2e6; }
+  .pl-dr-month + .pl-dr-month { display: none; }
+  .pl-dr-month { width: 100%; }
+  .pl-dr-grid { grid-template-columns: repeat(7, 1fr); }
+}
+
+/* The month and year jumps in each calendar header. Styled to read as the
+   heading they replace, not as two form controls bolted on. */
+.pl-dr-sel {
+  font: inherit; font-size: 13px; font-weight: 600; color: #1c2b33;
+  background: none; border: 0; border-radius: 4px;
+  padding: 2px 4px; cursor: pointer;
+}
+.pl-dr-sel:hover { background: #f1f4f7; }
+.pl-dr-sel:focus-visible { outline: 2px solid #0a78be; outline-offset: 1px; }
