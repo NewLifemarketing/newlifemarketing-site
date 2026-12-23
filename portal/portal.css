@@ -232,11 +232,6 @@ a:hover { color: var(--blue-hot); }
 }
 .pl-topbar h1 { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.017em; color: var(--white); margin: 0; }
 .pl-topbar .pl-menu-btn { display: none; }
-.pl-daterange {
-  margin-left: auto;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
-  color: var(--white); padding: 0.5rem 1rem; font: inherit; font-size: 0.85rem; cursor: pointer;
-}
 .pl-view { padding: clamp(1.1rem, 3vw, 2.25rem); display: none; }
 .pl-view.active { display: block; animation: pl-fade 0.25s ease; }
 @keyframes pl-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -448,7 +443,6 @@ a:hover { color: var(--blue-hot); }
     background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--white); cursor: pointer;
   }
   .pl-app.nav-open .pl-scrim { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(15,21,35,0.45); }
-  .pl-daterange { font-size: 0.78rem; padding: 0.45rem 0.7rem; }
   .pl-topbar h1 { font-size: 1.1rem; }
 }
 
@@ -524,71 +518,9 @@ a:hover { color: var(--blue-hot); }
 .pl-admin-exit:hover { color: var(--blue-hot); }
 body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
 
-/* ===== Weekly Report =================================================
-   The Friday video + PDF. Deliberately set apart from the reporting
-   channels in the sidebar so it does not read as another analytics page. */
-
-.pl-nav-standalone {
-  margin-top: 1.15rem;
-  position: relative;
-}
-/* A hairline above it rather than a heading, so the separation reads as
-   "different kind of thing" without adding another section label. */
-.pl-nav-standalone::before {
-  content: "";
-  position: absolute;
-  top: -0.6rem;
-  left: 0.75rem;
-  right: 0.75rem;
-  height: 1px;
-  background: var(--line);
-  opacity: 0.5;
-}
-
-.pl-weekly-head {
-  display: flex; flex-wrap: wrap; gap: 1rem;
-  align-items: flex-end; justify-content: space-between;
-  margin-bottom: 1.25rem;
-}
-.pl-weekly-pick { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
-.pl-weekly-pick select {
-  font: inherit; padding: 0.45rem 0.6rem; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-}
-
-.pl-video-wrap {
-  position: relative; width: 100%; aspect-ratio: 16 / 9;
-  max-width: 100%; background: #0d1117; border-radius: 10px; overflow: hidden;
-  margin-bottom: 1rem;
-}
-.pl-video-wrap video, .pl-video-wrap iframe {
-  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block;
-}
-
-.pl-weekly-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.25rem; }
-
-.pl-archive-list { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
-.pl-archive-row {
-  display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
-  justify-content: space-between;
-  padding: 0.7rem 0.9rem; border: 1px solid var(--line);
-  border-radius: 9px; background: var(--surface);
-  cursor: pointer; text-align: left; width: 100%;
-  font: inherit; color: inherit;
-  transition: border-color 0.12s ease, background 0.12s ease;
-}
-.pl-archive-row:hover { border-color: var(--blue); background: var(--surface-2, var(--surface)); }
-.pl-archive-row.on { border-color: var(--blue); box-shadow: inset 2.5px 0 0 var(--blue); }
-.pl-archive-when { font-weight: 700; }
-.pl-archive-meta { font-size: 0.82rem; color: var(--dim); }
-.pl-archive-tags { display: flex; gap: 0.4rem; }
-
-@media (max-width: 640px) {
-  .pl-weekly-head { align-items: stretch; }
-  .pl-weekly-pick { justify-content: space-between; }
-}
-
-/* ===== Admin: publish a weekly report ================================ */
+/* ===== File drop zone ================================================
+   Used by onboarding, where a client uploads the files we asked them for.
+   The weekly-report publisher that this was written for is gone. */
 .pl-drop-label { font-size: 0.8rem; font-weight: 700; color: var(--muted); display: block; margin-bottom: 0.35rem; }
 .pl-drop {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -603,118 +535,10 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
 .pl-drop.has-file { border-style: solid; border-color: var(--green); }
 .pl-drop-file { font-size: 0.82rem; font-weight: 700; color: var(--green); margin-top: 0.3rem; word-break: break-all; }
 
-.pl-wk-progress {
-  margin-top: 0.9rem; height: 6px; border-radius: 99px;
-  background: var(--surface-2, var(--line)); overflow: hidden;
-}
-.pl-wk-progress > span { display: block; height: 100%; width: 0; background: var(--blue); transition: width 0.2s ease; }
-
-.pl-wk-row {
-  display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between;
-  padding: 0.65rem 0.85rem; border: 1px solid var(--line); border-radius: 9px;
-  background: var(--surface); margin-bottom: 0.5rem;
-}
-.pl-wk-row .who { font-weight: 700; }
-.pl-wk-row .when { font-size: 0.82rem; color: var(--dim); }
-
 /* A non-interactive hint in the admin sidebar, styled like a nav item but
    plainly not clickable. */
 .pl-nav-hint { opacity: 0.55; cursor: default; }
 .pl-nav-hint:hover { background: none; color: inherit; }
-
-/* ===== Week picker ===================================================
-   The bare <select> gave no clue it was a week chooser, and stepping back
-   through weeks meant opening a dropdown every time. */
-.pl-period-picker {
-  margin-left: auto; display: flex; align-items: stretch; gap: 0;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-.pl-period-field { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.15rem 0 0.85rem; }
-.pl-period-cap {
-  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em;
-  font-weight: 700; color: var(--dim); white-space: nowrap;
-}
-.pl-period-picker .pl-daterange {
-  margin: 0; border: 0; background: none; box-shadow: none; border-radius: 0;
-  padding: 0.5rem 0.4rem 0.5rem 0; font-weight: 700; color: var(--white);
-  max-width: 15rem;
-}
-.pl-period-picker .pl-daterange:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-/* Custom range. The picker is a pill with everything inside it, so the two
-   date boxes sit in the pill too rather than dropping below and shoving the
-   page about. On a narrow screen the whole picker wraps instead. */
-.pl-period-custom {
-  display: flex; align-items: center; gap: 0.4rem;
-  padding: 0 0.5rem 0 0.35rem; border-left: 1px solid var(--line);
-}
-.pl-period-custom[hidden] { display: none; }
-.pl-period-custom label { display: flex; align-items: center; gap: 0.3rem; }
-.pl-period-custom span {
-  font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em;
-  font-weight: 700; color: var(--dim);
-}
-.pl-period-custom input[type="date"] {
-  background: var(--ink); border: 1px solid var(--line); border-radius: 8px;
-  color: var(--white); font: inherit; font-size: 0.8rem; padding: 0.3rem 0.45rem;
-}
-.pl-period-custom input[type="date"]:focus { border-color: var(--blue); outline: none; }
-.pl-btn.small { padding: 0.35rem 0.7rem; font-size: 0.75rem; border-radius: 8px; }
-@media (max-width: 900px) {
-  .pl-period-picker { flex-wrap: wrap; border-radius: 14px; }
-  .pl-period-custom { border-left: 0; width: 100%; padding: 0.4rem 0.6rem 0.6rem; }
-}
-/* NAME COLLISION, do not reuse: `.pl-step` already belongs to the onboarding
-   checklist rows. These arrows are `.pl-wk-arrow`. */
-.pl-wk-arrow {
-  border: 0; background: none; cursor: pointer; color: var(--muted);
-  font-size: 1.15rem; line-height: 1; padding: 0 0.7rem; font-family: var(--font-body);
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.pl-wk-arrow:hover:not(:disabled) { background: var(--surface-2); color: var(--white); }
-.pl-wk-arrow:disabled { opacity: 0.28; cursor: default; }
-#pl-period-prev { border-right: 1px solid var(--line); }
-#pl-period-next { border-left: 1px solid var(--line); }
-
-@media (max-width: 640px) {
-  .pl-period-picker { margin-left: 0; width: 100%; }
-  .pl-period-field { flex: 1; }
-  .pl-period-picker .pl-daterange { flex: 1; max-width: none; }
-}
-
-/* `.pl-nav-item` sets display:flex, and an author rule beats the browser's
-   own [hidden]{display:none}. So setting .hidden on a nav button did nothing
-   visible: clients saw channels they do not have, and clicking one silently
-   bounced them back to Overview because the view is gated separately. Hide
-   them for real. */
-.pl-nav-item[hidden] { display: none !important; }
-
-/* With only two or three metrics the auto-fit grid stretched each card to a
-   third of the screen, so a single number floated in a lot of white. Cap the
-   track and let the row start from the left instead. */
-.pl-kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 300px)); justify-content: start; }
-.pl-chan-empty { opacity: 0.86; }
-.pl-chan-empty .pl-panel-head h3 { color: var(--muted); }
-
-/* Onboarding checklist: the circle is the control, and only for staff. */
-.pl-step .check { font-family: inherit; padding: 0; }
-.pl-app:not(.can-edit-onboarding) .pl-step .check { cursor: default; pointer-events: none; }
-.pl-app.can-edit-onboarding .pl-step .check { cursor: pointer; transition: transform 0.1s ease, border-color 0.12s ease; }
-.pl-app.can-edit-onboarding .pl-step .check:hover { border-color: var(--green); transform: scale(1.12); }
-.pl-app.can-edit-onboarding .pl-step .check:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.pl-step.saving { opacity: 0.6; }
-.pl-step.save-failed { border-color: var(--red); }
-.pl-step.save-failed .s-status::after { content: " — not saved"; color: var(--red); }
-
-/* Monthly value beside a client name in the admin console. Staff-only — this
-   never renders on a client's own dashboard. */
-.pl-mrr {
-  font-size: 0.72rem; font-weight: 700; color: var(--green);
-  background: rgba(20,122,77,0.10); border-radius: 999px;
-  padding: 0.12rem 0.5rem; margin-left: 0.5rem; vertical-align: middle;
-  white-space: nowrap;
-}
 
 /* ====================================================================
    DATE RANGE PICKER
