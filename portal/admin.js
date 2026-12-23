@@ -62,13 +62,21 @@
   }
 
   /* ---------------- view switching ---------------- */
-  var TITLES = { clients: "Clients", rollup: "Roll-up", health: "Data health" };
+  var TITLES = { clients: "Clients", rollup: "Roll-up", health: "Data health", accounts: "Accounts" };
   qsa(".pl-nav-item[data-av]").forEach(function (b) {
     b.addEventListener("click", function () {
       var v = b.getAttribute("data-av");
       qsa(".pl-nav-item[data-av]").forEach(function (x) { x.classList.toggle("active", x === b); });
       qsa(".pl-view[data-av]").forEach(function (s) { s.classList.toggle("active", s.getAttribute("data-av") === v); });
       document.getElementById("pl-admin-title").textContent = TITLES[v] || "Console";
+      /* The subtitle counts clients and report rows, which says nothing about
+         a page listing people and reads as though it does. Hide it there and
+         put it back on the way out. */
+      var sub = document.getElementById("pl-admin-sub");
+      if (sub) sub.hidden = (v === "accounts");
+      /* Loaded on open rather than with the console, so a page that is only
+         ever used to look at reports does not fetch the staff list. */
+      if (v === "accounts") renderAccounts();
       document.querySelector(".pl-app").classList.remove("nav-open");
       window.scrollTo(0, 0);
     });
@@ -339,14 +347,29 @@
 
     var rem = t.closest && t.closest("[data-prem]");
     if (rem) {
-      var who = rem.closest(".pl-people-row").querySelector(".nm").textContent;
+      /* Remove appears in two places now: the People modal, where the row is
+         a div, and the Accounts table, where it is a tr. Reading the name
+         from one shape threw on the other, so ask the row what it is and
+         refresh whichever list is actually on screen. */
+      var modalRow = rem.closest(".pl-people-row");
+      var tableRow = rem.closest("tr");
+      var who = modalRow
+        ? modalRow.querySelector(".nm").textContent
+        : (tableRow ? tableRow.cells[0].textContent.replace(/\s*\(you\)\s*$/, "").trim() : "this account");
+
       /* The account is deleted, not parked, so the name goes in the question
          rather than a bare "Are you sure?". */
       if (!window.confirm("Remove " + who + "? They lose access immediately and this cannot be undone.")) return;
       rem.disabled = true;
       peopleCall("remove", { profile_id: rem.getAttribute("data-prem") })
-        .then(function () { peopleMsg(who + " removed."); renderPeople(); })
-        .catch(function (err) { rem.disabled = false; peopleMsg(err.message, true); });
+        .then(function () {
+          if (modalRow) { peopleMsg(who + " removed."); renderPeople(); }
+          else { renderAccounts(); load(); }
+        })
+        .catch(function (err) {
+          rem.disabled = false;
+          if (modalRow) peopleMsg(err.message, true); else window.alert(err.message);
+        });
       return;
     }
     var ren = t.closest && t.closest("[data-prename]");
@@ -382,6 +405,124 @@
       .catch(function (err) {
         btn.disabled = false; btn.textContent = label;
         peopleMsg(err.message, true);
+      });
+  });
+
+  /* ================= ACCOUNTS =================
+     Every login in one table. There is no password column and there cannot
+     be one: auth.users holds bcrypt hashes, which are one-way, so there is
+     no stored password for any screen to show.
+
+     The email does not come from profiles, which has no email column, nor
+     from auth.users, which the browser cannot read - that table also holds
+     the hashes and the recovery tokens. It comes from admin_accounts(), a
+     security-definer function that returns five named columns and refuses
+     anybody who is not an admin. */
+  var accounts = [];
+
+  function clientsLabel(list) {
+    if (!list || !list.length) return '<span class="pl-dim">every client</span>';
+    return list.map(function (c) { return '<span class="pl-tag">' + esc(c.name) + "</span>"; }).join(" ");
+  }
+
+  function renderAccounts() {
+    var host = document.getElementById("pl-acct-table");
+    var count = document.getElementById("pl-acct-count");
+    if (!host) return;
+    host.innerHTML = '<p class="pl-muted" style="margin:0">Loading\u2026</p>';
+
+    ctx.sb.rpc("admin_accounts").then(function (r) {
+      if (r.error) {
+        host.innerHTML = '<p class="pl-stale" style="margin:0">' + esc(r.error.message) + "</p>";
+        return;
+      }
+      accounts = r.data || [];
+      if (count) count.textContent = accounts.length + (accounts.length === 1 ? " account" : " accounts");
+
+      host.innerHTML =
+        '<table class="pl-table pl-acct"><thead><tr>' +
+          "<th>Name</th><th>Email</th><th>Role</th><th>Can see</th><th></th>" +
+        "</tr></thead><tbody>" +
+        accounts.map(function (a) {
+          var isSelf = ctx.session && a.id === ctx.session.user.id;
+          return "<tr>" +
+            "<td>" + esc(a.full_name || "Unnamed") + (isSelf ? ' <span class="pl-dim">(you)</span>' : "") + "</td>" +
+            '<td class="em">' + esc(a.email) + "</td>" +
+            "<td>" + roleLabel(a.role) + "</td>" +
+            '<td class="cs">' + clientsLabel(a.clients) + "</td>" +
+            '<td class="ac">' +
+              '<button class="pl-btn ghost sm" type="button" data-setpw="' + esc(a.id) + '">Set password</button>' +
+              '<button class="pl-btn ghost sm" type="button" data-sendlink="' + esc(a.email) + '">Send link</button>' +
+              /* No Remove on your own row. It would work - NewLife is allowed
+                 to delete a NewLife account, since stale admins have to be
+                 removable - and it would delete the account you are using. */
+              (isSelf ? "" :
+                '<button class="pl-btn ghost sm danger" type="button" data-prem="' + esc(a.id) + '">Remove</button>') +
+            "</td></tr>";
+        }).join("") +
+        "</tbody></table>";
+    });
+  }
+
+  /* ---- set password ---- */
+  var pwFor = null;
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+
+    var setpw = t.closest && t.closest("[data-setpw]");
+    if (setpw) {
+      pwFor = setpw.getAttribute("data-setpw");
+      var who = accounts.filter(function (a) { return a.id === pwFor; })[0];
+      document.getElementById("pl-pw-title").textContent =
+        "Set a password for " + ((who && who.full_name) || "this account");
+      document.getElementById("pl-pw-form").reset();
+      document.getElementById("pl-pw-msg").style.display = "none";
+      document.getElementById("pl-pw").hidden = false;
+      document.getElementById("pl-pw-new").focus();
+      return;
+    }
+    if (t.closest && t.closest("[data-pw-close]")) {
+      /* Cleared rather than left in the field: the console is often open on a
+         screen somebody else can see. */
+      document.getElementById("pl-pw-form").reset();
+      document.getElementById("pl-pw").hidden = true;
+      return;
+    }
+
+    var link = t.closest && t.closest("[data-sendlink]");
+    if (link) {
+      var addr = link.getAttribute("data-sendlink");
+      if (!window.confirm("Email " + addr + " a link to set a new password?")) return;
+      link.disabled = true;
+      peopleCall("reset", { email: addr })
+        .then(function (res) { link.disabled = false; window.alert(res.note || "Sent."); })
+        .catch(function (err) { link.disabled = false; window.alert(err.message); });
+    }
+  });
+
+  var pwForm = document.getElementById("pl-pw-form");
+  if (pwForm) pwForm.addEventListener("submit", function () {
+    var msg = document.getElementById("pl-pw-msg");
+    var btn = document.getElementById("pl-pw-save");
+    var value = document.getElementById("pl-pw-new").value;
+    if (value.length < 8) {
+      msg.textContent = "Use at least 8 characters.";
+      msg.className = "full pl-stale"; msg.style.display = "block";
+      return;
+    }
+    btn.disabled = true; btn.textContent = "Setting\u2026";
+    peopleCall("set_password", { profile_id: pwFor, password: value })
+      .then(function (res) {
+        btn.disabled = false; btn.textContent = "Set password";
+        pwForm.reset();
+        document.getElementById("pl-pw").hidden = true;
+        window.alert(res.note || "Done.");
+      })
+      .catch(function (err) {
+        btn.disabled = false; btn.textContent = "Set password";
+        msg.textContent = err.message;
+        msg.className = "full pl-stale"; msg.style.display = "block";
       });
   });
 

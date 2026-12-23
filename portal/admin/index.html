@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261224q">
+<link rel="stylesheet" href="/portal/portal.css?v=20261224r">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -31,6 +31,10 @@
       <button class="pl-nav-item" data-av="health">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
         Data health
+      </button>
+      <button class="pl-nav-item" data-av="accounts">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        Accounts
       </button>
       <span class="pl-nav-label">Client portal</span>
       <!-- This used to link to the bare /portal/dashboard/, which for staff is
@@ -87,6 +91,28 @@
 
     <!-- HEALTH -->
 
+    <!-- ACCOUNTS
+         Every login in one table: who they are, what they are, and which
+         clients they can see. There is no password column and there cannot
+         be one - auth.users holds bcrypt hashes, which are one-way, so
+         there is no password anywhere to display. "Set password" writes a
+         new one through Supabase's API, which hashes it on the way in.
+         Editing the hash column by hand would lock the account out. -->
+    <section class="pl-view" data-av="accounts">
+      <div class="pl-panel">
+        <div class="pl-panel-head">
+          <h2>Everyone who can sign in</h2>
+          <span class="pl-dim" id="pl-acct-count" style="font-size:0.78rem"></span>
+        </div>
+        <p class="pl-muted" style="margin:-0.4rem 0 1rem;font-size:0.87rem">
+          There are no passwords to show here. Supabase stores a one-way hash, not the password,
+          so nobody can read one back &mdash; not you, not me, not with the service key.
+          To get someone in, set a new password or send them a link.
+        </p>
+        <div id="pl-acct-table"></div>
+      </div>
+    </section>
+
     <section class="pl-view" data-av="health">
       <div class="pl-panel">
         <div class="pl-panel-head"><h2>Data health</h2></div>
@@ -110,6 +136,31 @@
      Nothing on this page is a security control. What an admin may actually do
      is decided by portal-users, which reads the caller's role from their token
      and ignores the request body. -->
+<div class="pl-modal" id="pl-pw" hidden>
+  <div class="pl-modal-card">
+    <div class="pl-panel-head">
+      <h3 id="pl-pw-title">Set a password</h3>
+      <button class="pl-modal-x" type="button" data-pw-close aria-label="Close">&times;</button>
+    </div>
+    <form id="pl-pw-form" class="pl-form-grid" onsubmit="return false" autocomplete="off">
+      <div class="full">
+        <label for="pl-pw-new">New password</label>
+        <input type="text" id="pl-pw-new" name="password" class="pl-input" minlength="8" required
+               autocomplete="off" spellcheck="false">
+      </div>
+      <p class="pl-dim full" style="font-size:0.76rem;margin:0.2rem 0 0">
+        Shown as you type, because you have to pass it on to them yourself &mdash;
+        nothing is emailed. It works the moment you save it.
+      </p>
+      <div class="full" id="pl-pw-msg" style="display:none"></div>
+      <div class="full" style="display:flex;gap:0.5rem;justify-content:flex-end">
+        <button class="pl-btn ghost" type="button" data-pw-close>Cancel</button>
+        <button class="pl-btn" type="submit" id="pl-pw-save">Set password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="pl-modal" id="pl-people" hidden>
   <div class="pl-modal-card">
     <div class="pl-panel-head">
@@ -167,9 +218,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261224q"></script>
-<script src="/portal/logos.js?v=20261224q"></script>
-<script src="/portal/auth.js?v=20261224q"></script>
-<script src="/portal/admin.js?v=20261224q"></script>
+<script src="/portal/config.js?v=20261224r"></script>
+<script src="/portal/logos.js?v=20261224r"></script>
+<script src="/portal/auth.js?v=20261224r"></script>
+<script src="/portal/admin.js?v=20261224r"></script>
 </body>
 </html>

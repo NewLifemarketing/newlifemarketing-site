@@ -1018,3 +1018,30 @@ button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10)
   .pl-people-row .ac { text-align: left; }
   .pl-people-row .ac .pl-btn { margin: 0.3rem 0.4rem 0 0; }
 }
+
+/* The Accounts table. */
+.pl-acct { width: 100%; }
+.pl-acct th {
+  text-align: left;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+  padding: 0 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.pl-acct td { padding: 0.65rem 0.4rem; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.pl-acct tr:last-child td { border-bottom: 0; }
+.pl-acct td.em { color: var(--dim); font-size: 0.86rem; word-break: break-all; }
+.pl-acct td.cs .pl-tag { margin: 0.1rem 0.2rem 0.1rem 0; }
+.pl-acct td.ac { text-align: right; white-space: nowrap; }
+.pl-acct td.ac .pl-btn { margin-left: 0.35rem; }
+
+@media (max-width: 860px) {
+  .pl-acct, .pl-acct thead, .pl-acct tbody, .pl-acct tr, .pl-acct td { display: block; width: 100%; }
+  .pl-acct thead { display: none; }
+  .pl-acct tr { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .pl-acct td { border: 0; padding: 0.15rem 0; }
+  .pl-acct td.ac { text-align: left; padding-top: 0.5rem; }
+  .pl-acct td.ac .pl-btn { margin: 0.3rem 0.35rem 0 0; }
+}
