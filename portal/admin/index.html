@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261224p">
+<link rel="stylesheet" href="/portal/portal.css?v=20261224q">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -67,6 +67,7 @@
         <div class="pl-panel-head">
           <h2>All clients</h2>
           <span class="pl-dim" id="pl-client-count" style="font-size:0.78rem"></span>
+          <button class="pl-btn ghost sm" type="button" id="pl-team-btn">NewLife team</button>
         </div>
         <p class="pl-muted" style="margin:-0.4rem 0 1rem;font-size:0.87rem">
           Ordered by monthly value, highest first. Open any client to see the portal exactly as they see it, or edit what their login shows.
@@ -100,6 +101,45 @@
 </div>
 
 <!-- EDIT CLIENT -->
+<!-- WHO CAN SIGN IN.
+     This is the only place a client admin account can be created: the client
+     settings page lets a client admin invite viewers onto their own portal,
+     and nothing else in the portal creates a login at all. Every client admin
+     is made by NewLife, here.
+
+     Nothing on this page is a security control. What an admin may actually do
+     is decided by portal-users, which reads the caller's role from their token
+     and ignores the request body. -->
+<div class="pl-modal" id="pl-people" hidden>
+  <div class="pl-modal-card">
+    <div class="pl-panel-head">
+      <h3 id="pl-people-title">People</h3>
+      <button class="pl-modal-x" type="button" data-people-close aria-label="Close">&times;</button>
+    </div>
+    <div id="pl-people-list"></div>
+    <form id="pl-people-form" class="pl-form-grid" onsubmit="return false" autocomplete="off">
+      <div><label>Name</label><input type="text" name="full_name" maxlength="80" required></div>
+      <div><label>Email</label><input type="email" name="email" required></div>
+      <div class="full" id="pl-people-rolewrap">
+        <label>What they can do</label>
+        <select name="role" id="pl-people-role" class="pl-input">
+          <option value="client_admin">Client admin &mdash; sees the reports and can add their own people</option>
+          <option value="client_user">Viewer &mdash; sees the reports only</option>
+        </select>
+      </div>
+      <p class="pl-dim full" style="font-size:0.76rem;margin:0.2rem 0 0">
+        They are emailed a link and choose their own password. No password is
+        set here, and nobody needs to know anybody else&rsquo;s.
+      </p>
+      <div class="full" id="pl-people-msg" style="display:none"></div>
+      <div class="full" style="display:flex;gap:0.5rem;justify-content:flex-end">
+        <button class="pl-btn ghost" type="button" data-people-close>Close</button>
+        <button class="pl-btn" type="submit" id="pl-people-send">Send invite</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="pl-modal" id="pl-edit" hidden>
   <div class="pl-modal-card">
     <div class="pl-panel-head">
@@ -127,9 +167,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261224p"></script>
-<script src="/portal/logos.js?v=20261224p"></script>
-<script src="/portal/auth.js?v=20261224p"></script>
-<script src="/portal/admin.js?v=20261224p"></script>
+<script src="/portal/config.js?v=20261224q"></script>
+<script src="/portal/logos.js?v=20261224q"></script>
+<script src="/portal/auth.js?v=20261224q"></script>
+<script src="/portal/admin.js?v=20261224q"></script>
 </body>
 </html>

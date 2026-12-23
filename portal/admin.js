@@ -147,6 +147,7 @@
           '<div class="pl-crow-side">' + freshness +
             '<div class="pl-crow-btns">' +
               '<a class="pl-btn sm" href="/portal/dashboard/?client=' + encodeURIComponent(c.client_id) + '">View as client →</a>' +
+              '<button class="pl-btn ghost sm" type="button" data-people="' + esc(c.client_id) + '">People</button>' +
               '<button class="pl-btn ghost sm" type="button" data-edit="' + esc(c.client_id) + '">Edit</button>' +
             "</div>" +
           "</div>" +
@@ -155,6 +156,9 @@
 
     qsa("[data-edit]").forEach(function (b) {
       b.addEventListener("click", function () { openEdit(b.getAttribute("data-edit")); });
+    });
+    qsa("[data-people]").forEach(function (b) {
+      b.addEventListener("click", function () { openPeople(b.getAttribute("data-people")); });
     });
   }
 
@@ -227,6 +231,159 @@
   qsa("[data-edit-close]").forEach(function (b) { b.addEventListener("click", closeEdit); });
   modal.addEventListener("click", function (e) { if (e.target === modal) closeEdit(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) closeEdit(); });
+
+  /* ================= WHO CAN SIGN IN =================
+     The only place a client admin account can be created. The client settings
+     page lets a client admin invite viewers onto their own portal; nothing
+     else in the portal creates a login at all, so without this the thirteen
+     client admins could not exist and the portal would have no users.
+
+     Nothing here is a security control. The page sends role and client, and
+     portal-users accepts them ONLY because the caller's token says NewLife;
+     the same request from a client admin is pinned to their own portal and to
+     the lowest role, whatever the body asks for. */
+  var peopleFor = null;        /* client_id, or null for NewLife's own staff */
+
+  function peopleCall(action, payload) {
+    var token = ctx && ctx.session && ctx.session.access_token;
+    var base = (window.PORTAL_CONFIG && window.PORTAL_CONFIG.SUPABASE_URL) || "";
+    if (!token || !base) return Promise.reject(new Error("You are signed out. Sign in again."));
+    return fetch(base + "/functions/v1/portal-users", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + token },
+      body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || ("Request failed (" + r.status + ")"));
+        return j;
+      });
+    });
+  }
+
+  function roleLabel(r) {
+    return r === "admin" ? "NewLife" : r === "client_admin" ? "Client admin" : "Viewer";
+  }
+
+  function renderPeople() {
+    var host = document.getElementById("pl-people-list");
+    if (!host) return;
+    host.innerHTML = '<p class="pl-muted" style="margin:0 0 1rem">Loading\u2026</p>';
+
+    var q = ctx.sb.from("profiles").select("id, full_name, role, profile_clients(client_id)");
+    q.then(function (r) {
+      if (r.error) {
+        host.innerHTML = '<p class="pl-stale" style="margin:0 0 1rem">' + esc(r.error.message) + "</p>";
+        return;
+      }
+      var rows = (r.data || []).filter(function (p) {
+        var ids = (p.profile_clients || []).map(function (x) { return x.client_id; });
+        /* NewLife staff are the people with no client at all, which is why
+           the team list cannot simply be "role = admin": an admin who also
+           holds a client row would then appear in two places. */
+        return peopleFor ? ids.indexOf(peopleFor) !== -1 : (p.role === "admin" && !ids.length);
+      });
+
+      if (!rows.length) {
+        host.innerHTML = '<p class="pl-muted" style="margin:0 0 1rem">' +
+          (peopleFor ? "Nobody can sign in to this client yet." : "No NewLife accounts yet.") + "</p>";
+        return;
+      }
+      host.innerHTML = '<div class="pl-people-rows">' + rows.map(function (p) {
+        var isSelf = ctx.session && p.id === ctx.session.user.id;
+        return '<div class="pl-people-row">' +
+          '<span class="nm">' + esc(p.full_name || "Unnamed") + "</span>" +
+          '<span class="rl">' + roleLabel(p.role) + "</span>" +
+          '<span class="ac">' +
+            (isSelf
+              ? '<span class="pl-dim" style="font-size:0.8rem">that is you</span>'
+              : '<button class="pl-btn ghost sm" type="button" data-prename="' + esc(p.id) + '">Rename</button>' +
+                '<button class="pl-btn ghost sm" type="button" data-prem="' + esc(p.id) + '">Remove</button>') +
+          "</span></div>";
+      }).join("") + "</div>";
+    });
+  }
+
+  function openPeople(id) {
+    peopleFor = id || null;
+    var c = id ? clients.filter(function (x) { return x.client_id === id; })[0] : null;
+    document.getElementById("pl-people-title").textContent = c
+      ? "Who can sign in to " + (c.business_name || c.name)
+      : "NewLife team";
+    /* Staff see every client, so there is no client to choose and no role to
+       pick: the only account this makes is a NewLife one. */
+    document.getElementById("pl-people-rolewrap").hidden = !id;
+    var pf = document.getElementById("pl-people-form");
+    pf.reset();
+    document.getElementById("pl-people-msg").style.display = "none";
+    document.getElementById("pl-people-send").textContent = id ? "Send invite" : "Invite to NewLife";
+    renderPeople();
+    document.getElementById("pl-people").hidden = false;
+  }
+
+  function peopleMsg(text, bad) {
+    var m = document.getElementById("pl-people-msg");
+    if (!m) return;
+    m.textContent = text;
+    m.className = bad ? "full pl-stale" : "full pl-fresh";
+    m.style.display = text ? "block" : "none";
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest && t.closest("[data-people-close]")) {
+      document.getElementById("pl-people").hidden = true;
+      return;
+    }
+    var teamBtn = t.closest && t.closest("#pl-team-btn");
+    if (teamBtn) { openPeople(null); return; }
+
+    var rem = t.closest && t.closest("[data-prem]");
+    if (rem) {
+      var who = rem.closest(".pl-people-row").querySelector(".nm").textContent;
+      /* The account is deleted, not parked, so the name goes in the question
+         rather than a bare "Are you sure?". */
+      if (!window.confirm("Remove " + who + "? They lose access immediately and this cannot be undone.")) return;
+      rem.disabled = true;
+      peopleCall("remove", { profile_id: rem.getAttribute("data-prem") })
+        .then(function () { peopleMsg(who + " removed."); renderPeople(); })
+        .catch(function (err) { rem.disabled = false; peopleMsg(err.message, true); });
+      return;
+    }
+    var ren = t.closest && t.closest("[data-prename]");
+    if (ren) {
+      var cell = ren.closest(".pl-people-row").querySelector(".nm");
+      var next = window.prompt("Name", cell.textContent);
+      if (next == null || !next.trim()) return;
+      peopleCall("rename", { profile_id: ren.getAttribute("data-prename"), full_name: next.trim() })
+        .then(function () { peopleMsg("Renamed."); renderPeople(); })
+        .catch(function (err) { peopleMsg(err.message, true); });
+    }
+  });
+
+  var peopleForm = document.getElementById("pl-people-form");
+  if (peopleForm) peopleForm.addEventListener("submit", function () {
+    var btn = document.getElementById("pl-people-send");
+    var name = (peopleForm.full_name.value || "").trim();
+    var email = (peopleForm.email.value || "").trim();
+    if (!name || !email) { peopleMsg("Both a name and an email, please.", true); return; }
+
+    var role = peopleFor ? document.getElementById("pl-people-role").value : "admin";
+    var label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Sending\u2026";
+    peopleCall("invite", { full_name: name, email: email, role: role, client_id: peopleFor })
+      .then(function () {
+        btn.disabled = false; btn.textContent = label;
+        peopleForm.reset();
+        peopleMsg(name + " has been emailed a link to set their own password.");
+        renderPeople();
+        /* The client list shows a login count, and it is now wrong. */
+        load();
+      })
+      .catch(function (err) {
+        btn.disabled = false; btn.textContent = label;
+        peopleMsg(err.message, true);
+      });
+  });
 
   function openEdit(id) {
     var c = clients.filter(function (x) { return x.client_id === id; })[0];
