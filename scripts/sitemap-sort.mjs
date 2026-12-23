@@ -74,7 +74,6 @@ const HTML_FILE = path.join(ROOT, 'sitemap', 'index.html');
  */
 function insertIntoHtmlSitemap(html, url, title) {
   const slugPath = url.replace(/^https?:\/\/[^/]+/, '');
-  if (html.includes(`href="${slugPath}"`)) return html;      // already there
 
   // Titles usually arrive already HTML-escaped, because --title is lifted from
   // the page's own <title> tag. Escaping "&" unconditionally turned an existing
@@ -97,6 +96,22 @@ function insertIntoHtmlSitemap(html, url, title) {
   // alphabetical position. Find the list first, then search inside it.
   const listAnchor = html.indexOf('<ul class="sitemap-list"');
   if (listAnchor === -1) return null;
+
+  // "Already there?" has to be asked of the LIST, not of the page. It used to
+  // be asked of the whole file, which meant any page linked from the site
+  // header could never be added: /portal/ is "Client Login" in the header of
+  // every page, so this returned "already listed, nothing to do" while
+  // check-sitemap.mjs -- which reads only the list -- kept failing on it. The
+  // two disagreed, and the one that writes was the one that was wrong.
+  const listBlock = (() => {
+    let d = 0;
+    for (const m of html.slice(listAnchor).matchAll(/<(\/?)ul\b[^>]*>/g)) {
+      d += m[1] ? -1 : 1;
+      if (d === 0) return html.slice(listAnchor, listAnchor + m.index + m[0].length);
+    }
+    return html.slice(listAnchor);
+  })();
+  if (listBlock.includes(`href="${slugPath}"`)) return html;      // already there
 
   let listStart = -1, listEnd = -1;
   if (parentPath) {

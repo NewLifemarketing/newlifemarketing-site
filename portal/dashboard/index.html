@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261224b">
+<link rel="stylesheet" href="/portal/portal.css?v=20261224d">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -216,6 +216,7 @@
     <!-- META ADS -->
     <section class="pl-view" data-view="meta" aria-label="Meta Ads reporting">
       <div class="pl-report-meta" id="pl-meta-meta"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="meta"></div>
       <div class="pl-kpis" data-kpis="meta"></div>
       <div data-charts="meta"></div>
       <div data-breakdown="meta"></div>
@@ -226,6 +227,7 @@
     <!-- GOOGLE ADS -->
     <section class="pl-view" data-view="google" aria-label="Google Ads reporting">
       <div class="pl-report-meta" id="pl-meta-google"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="google"></div>
       <div class="pl-kpis" data-kpis="google"></div>
       <div data-charts="google"></div>
       <div data-breakdown="google"></div>
@@ -236,6 +238,7 @@
     <!-- GOOGLE BUSINESS PROFILE -->
     <section class="pl-view" data-view="gbp" aria-label="Google Business Profile reporting">
       <div class="pl-report-meta" id="pl-meta-gbp"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="gbp"></div>
       <div class="pl-kpis" data-kpis="gbp"></div>
       <div data-charts="gbp"></div>
       <div data-breakdown="gbp"></div>
@@ -246,6 +249,7 @@
     <!-- SEO -->
     <section class="pl-view" data-view="seo" aria-label="SEO reporting">
       <div class="pl-report-meta" id="pl-meta-seo"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="seo"></div>
       <div class="pl-kpis" data-kpis="seo"></div>
       <div data-charts="seo"></div>
       <div data-breakdown="seo"></div>
@@ -256,6 +260,7 @@
     <!-- ORGANIC SOCIAL -->
     <section class="pl-view" data-view="organic" aria-label="Organic social reporting">
       <div class="pl-report-meta" id="pl-meta-organic"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="organic"></div>
       <div class="pl-kpis" data-kpis="organic"></div>
       <div data-charts="organic"></div>
       <div data-breakdown="organic"></div>
@@ -266,6 +271,7 @@
     <!-- WEBSITE ANALYTICS -->
     <section class="pl-view" data-view="website" aria-label="Website analytics reporting">
       <div class="pl-report-meta" id="pl-meta-website"></div>
+      <div class="pl-kpis pl-kpis-main" data-kpis-main="website"></div>
       <div class="pl-kpis" data-kpis="website"></div>
       <div data-charts="website"></div>
       <div data-breakdown="website"></div>
@@ -277,9 +283,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261224b"></script>
-<script src="/portal/auth.js?v=20261224b"></script>
+<script src="/portal/config.js?v=20261224d"></script>
+<script src="/portal/auth.js?v=20261224d"></script>
 <script src="/portal/vendor/chart.umd.js?v=855c5ce8"></script>
-<script src="/portal/portal.js?v=20261224b"></script>
+<script src="/portal/portal.js?v=20261224d"></script>
 </body>
 </html>
