@@ -631,12 +631,8 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
    beside them. */
 .pl-dr-opt span:not(.pl-dr-radio):not(.pl-dr-opt-why) { white-space: nowrap; }
 .pl-dr-opt-why { margin-left: auto; padding-left: 8px; font-size: 11px; color: rgba(28, 43, 51, .45); }
-.pl-dr-more {
-  display: block; width: 100%; padding: 8px 16px;
-  background: none; border: 0; text-align: left;
-  font: inherit; font-size: 13px; color: #0061a0; cursor: pointer;
-}
-.pl-dr-more:hover { text-decoration: underline; }
+/* .pl-dr-more styled the "See more" disclosure, removed with the presets it
+   opened onto. */
 
 /* ---- the two calendars ---- */
 .pl-dr-main { padding: 12px 16px 10px; }
@@ -809,3 +805,26 @@ button.pl-kpi.on.c-blue  { color: var(--blue);     background: rgba(21, 115, 214
 button.pl-kpi.on.c-green { color: var(--green);    background: rgba(20, 122, 77, 0.08); }
 button.pl-kpi.on.c-deep  { color: var(--blue-hot); background: rgba(13, 87, 168, 0.08); }
 button.pl-kpi.on.c-grey  { color: var(--dim);      background: rgba(133, 143, 160, 0.10); }
+/* The third and fourth lines on a chart. Four can be selected at once, after
+   Google Ads Manager, so four spare tones have to be tellable apart. */
+button.pl-kpi.on.c-amber  { color: #B8761A; background: rgba(184, 118, 26, 0.10); }
+button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10); }
+
+
+/* ---- channel sections (Search Console's two surfaces) ----
+   When a channel is split into sections, its card host stops being a grid
+   and becomes a plain column of sections; each section carries its own
+   grids. Only Search Console uses this so far: Google Search and AI. */
+.pl-kpis.pl-grouped { display: block; margin-bottom: 0; }
+.pl-group + .pl-group { margin-top: 1.9rem; }
+.pl-group-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.02rem; font-weight: 700; color: var(--white);
+  letter-spacing: -0.01em;
+}
+.pl-group-note {
+  margin: 0 0 0.9rem;
+  font-size: 0.82rem; color: var(--muted); max-width: 62ch; line-height: 1.5;
+}
+.pl-group .pl-kpis-main { margin-bottom: 0.9rem; }
+.pl-group .pl-kpis:last-child { margin-bottom: 0; }
