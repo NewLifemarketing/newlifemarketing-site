@@ -263,6 +263,45 @@
         if (bizEl) bizEl.textContent = "";
         setInitials(session.user.email || "");
 
+        /* The picker shown to somebody who holds more than one portal.
+           Switching reloads the page with ?client=<id> rather than re-reading
+           everything in place. That is the whole of it on purpose: every
+           renderer, chart and cached period in portal.js is built around one
+           client, and teaching each of them to swap underneath would be a far
+           larger change than this is worth for the handful of people who have
+           two. A reload cannot leave one panel showing the other client. */
+        function buildClientSwitcher(mine, activeId) {
+          var foot = document.querySelector(".pl-sidebar-foot");
+          if (!foot || document.getElementById("pl-client-switch")) return;
+
+          var sel = document.createElement("select");
+          sel.id = "pl-client-switch";
+          sel.className = "pl-input pl-client-switch";
+          sel.setAttribute("aria-label", "Which business you are looking at");
+
+          mine.slice().sort(function (a, b) {
+            var an = (a.clients.business_name || a.clients.name || "");
+            var bn = (b.clients.business_name || b.clients.name || "");
+            return an.localeCompare(bn);
+          }).forEach(function (row) {
+            var o = document.createElement("option");
+            o.value = row.client_id;
+            o.textContent = row.clients.business_name || row.clients.name || "Unnamed";
+            if (row.client_id === activeId) o.selected = true;
+            sel.appendChild(o);
+          });
+
+          sel.addEventListener("change", function () {
+            var u = new URL(window.location.href);
+            u.searchParams.set("client", sel.value);
+            /* The hash is a view name, which every client has, so keeping it
+               means switching business leaves you on the same page. */
+            window.location.href = u.toString();
+          });
+
+          foot.insertBefore(sel, foot.firstChild);
+        }
+
         sb.from("profiles")
           .select("client_id, full_name, role, clients(name, business_name, sections, business_type)")
           .eq("id", session.user.id)
@@ -279,9 +318,17 @@
                types the same URL is ignored below, and would be stopped by RLS
                even if it weren't. */
             var asClient = null;
+            var wanted = null;
             try {
               var qp = new URLSearchParams(window.location.search).get("client");
-              if (isAdmin && qp && /^[0-9a-f-]{36}$/i.test(qp)) asClient = qp;
+              if (qp && /^[0-9a-f-]{36}$/i.test(qp)) {
+                /* Held back until the list of this person's own portals has
+                   loaded. An admin may name any client; anybody else may only
+                   name one of their own, and the check is below where that
+                   list exists. */
+                wanted = qp;
+                if (isAdmin) asClient = qp;
+              }
             } catch (e) {}
 
             /* Staff have no client of their own, so the client dashboard is an
@@ -296,18 +343,62 @@
               return;
             }
 
+            /* WHICH PORTALS THIS PERSON MAY SEE.
+               profile_clients is the only record of that, because one person
+               can hold several: Al Pereira runs Aaron's Sudbury and Aaron's
+               Thunder Bay and signs in once. Reading profiles.client_id alone
+               would have shown him exactly one of the two, with nothing on
+               screen to say the other existed.
+
+               Row security already limits this to his own rows, so no filter
+               here is doing any protecting - the .eq is there to keep an
+               admin, who can read every row, from pulling the whole table. */
+            sb.from("profile_clients")
+              .select("client_id, is_primary, clients(id, name, business_name, sections, business_type)")
+              .eq("profile_id", session.user.id)
+              .then(function (pcr) {
+            var mine = (pcr && pcr.data ? pcr.data : [])
+              .filter(function (row) { return row.clients; });
+            var mineIds = mine.map(function (row) { return row.client_id; });
+
+            /* A client admin may name one of their OWN portals in ?client=.
+               Anything else is ignored rather than refused: the id may simply
+               be stale, and dropping them on their main portal is kinder than
+               an error page.
+
+               asClient is deliberately left alone here. It is set only for a
+               NewLife admin, and for them ?client= always means "view as",
+               banner and all, even in the odd case of an admin who also holds
+               a client row of their own. Clearing it when the id happened to
+               be one of their own took the banner away and made staff look
+               like the client - which is exactly what the banner is there to
+               prevent. */
+            var activeId = (wanted && mineIds.indexOf(wanted) !== -1) ? wanted
+              : (p && p.client_id) ? p.client_id
+              : (mineIds.length ? mineIds[0] : null);
+            var activeRow = null;
+            mine.forEach(function (row) {
+              if (row.client_id === activeId) activeRow = row.clients;
+            });
+
             function publish(clientRow) {
+              /* The client this page is actually showing. Under "view as" that
+                 is the row an admin asked for; otherwise it is the portal they
+                 have switched to, falling back to the one joined onto the
+                 profile so a person whose profile_clients row is missing still
+                 sees something rather than an empty dashboard. */
+              var ownRow = activeRow || (p && p.clients) || null;
               window.PORTAL_CTX = {
                 sb: sb,
                 session: session,
                 profile: p || null,
                 isAdmin: isAdmin,
                 viewingAs: asClient ? (clientRow || { id: asClient }) : null,
-                clientId: asClient ? asClient : (p ? p.client_id : null),
-                client: asClient ? (clientRow || null) : (p && p.clients ? p.clients : null),
+                clientId: asClient ? asClient : (activeId || (p ? p.client_id : null)),
+                client: asClient ? (clientRow || null) : ownRow,
                 sections: asClient
                   ? ((clientRow && clientRow.sections) || [])
-                  : ((p && p.clients && p.clients.sections) ? p.clients.sections : []),
+                  : ((ownRow && ownRow.sections) || []),
                 /* Which of the two dashboards this client gets: "ecommerce"
                    leads on purchase value and ROAS, "service" on leads and
                    cost per lead. Defaulting to "service" matters - a client
@@ -315,13 +406,13 @@
                    headline built from columns that are null for them. */
                 businessType: (asClient
                   ? (clientRow && clientRow.business_type)
-                  : (p && p.clients && p.clients.business_type)) || "service"
+                  : (ownRow && ownRow.business_type)) || "service"
               };
               document.dispatchEvent(new CustomEvent("portal:ready", { detail: window.PORTAL_CTX }));
 
               var shown = asClient
                 ? (clientRow ? (clientRow.business_name || clientRow.name) : "Unknown client")
-                : (p && p.clients ? (p.clients.business_name || p.clients.name) : "");
+                : (ownRow ? (ownRow.business_name || ownRow.name) : "");
               if (nameEl) nameEl.textContent = asClient
                 ? shown
                 : ((p && p.full_name) || session.user.email || "Signed in");
@@ -332,7 +423,7 @@
                  being viewed, not the admin doing the viewing. */
               var logoName = asClient
                 ? (clientRow && clientRow.name)
-                : (p && p.clients && p.clients.name);
+                : (ownRow && ownRow.name);
               setLogo(logoName, shown);
               if (asClient) adminBanner(shown);
             }
@@ -346,6 +437,12 @@
             } else {
               publish(null);
             }
+
+            /* Only drawn for somebody who actually holds more than one. For
+               everyone else there is nothing to choose between, and a picker
+               with a single entry reads as a missing portal. */
+            if (mine.length > 1) buildClientSwitcher(mine, activeId);
+              });
           });
       });
 

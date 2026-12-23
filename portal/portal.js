@@ -34,7 +34,10 @@
     website:  { title: "Website Analytics", platform: "website", section: "website" },
     /* Not a reporting channel: the Friday video + PDF. No platform, and no
        section gate — every client gets it. */
-    onboarding: { title: "Onboarding", platform: null, section: null }
+    onboarding: { title: "Onboarding", platform: null, section: null },
+    /* Also not a reporting channel. No platform and no section gate, so it is
+       never hidden by applySections and never shows the date picker. */
+    settings: { title: "Settings", platform: null, section: null }
   };
   /* Overview channel blocks, in display order */
   var CHANNELS = [
@@ -2517,7 +2520,10 @@
        Resize this view's charts once it is genuinely on screen. */
     if (dirtyChannels[view]) { dirtyChannels[view] = false; renderChannelWhenVisible(view); }
     else resizeChartsIn(view);
-    setPeriodHidden((view === "onboarding") || !periods.length);
+    /* Neither of these two shows a figure, so a date range on screen would be
+       a control that changes nothing. */
+    setPeriodHidden((view === "onboarding") || (view === "settings") || !periods.length);
+    if (view === "settings" && window.PORTAL_SETTINGS) window.PORTAL_SETTINGS.open();
     if (app) app.classList.remove("nav-open");
     window.scrollTo(0, 0);
   }

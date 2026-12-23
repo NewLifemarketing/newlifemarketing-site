@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261224n">
+<link rel="stylesheet" href="/portal/portal.css?v=20261224p">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -70,6 +70,12 @@
           <div class="biz" id="pl-clientbiz"></div>
         </div>
       </div>
+      <!-- Bottom left, where Rudy asked for it. No data-section: settings is
+           not a reporting channel, so it is never hidden by applySections. -->
+      <button class="pl-nav-item pl-nav-settings" data-view="settings">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </button>
       <a class="pl-btn ghost sm full" href="/portal/" id="pl-logout">Log out</a>
     </div>
   </aside>
@@ -280,14 +286,102 @@
       <div class="pl-empty" data-empty="website" hidden></div>
     </section>
 
+    <!-- SETTINGS
+         Not a reporting channel, so no data-section gate and no date picker.
+         Everything inside is rendered by portal.js once the profile is known:
+         the Users panel only exists for a client admin, and the markup for it
+         is not in this file at all, so a client user cannot find it by
+         reading the page. -->
+    <section class="pl-view" data-view="settings" aria-label="Settings">
+
+      <div class="pl-panel pl-set-panel">
+        <div class="pl-panel-head"><h2>Your account</h2></div>
+        <div class="pl-set-body">
+          <div class="pl-set-row">
+            <span class="pl-set-k">Name</span>
+            <span class="pl-set-v">
+              <input type="text" id="pl-set-name" class="pl-input" autocomplete="name" maxlength="80">
+              <button class="pl-btn sm" type="button" id="pl-set-name-save">Save</button>
+            </span>
+          </div>
+          <div class="pl-set-row">
+            <span class="pl-set-k">Email</span>
+            <span class="pl-set-v"><span class="pl-set-fixed" id="pl-set-email">—</span></span>
+          </div>
+          <div class="pl-set-row">
+            <span class="pl-set-k">Access</span>
+            <span class="pl-set-v"><span class="pl-set-fixed" id="pl-set-access">—</span></span>
+          </div>
+          <p class="pl-set-msg" id="pl-set-acct-msg" hidden></p>
+        </div>
+      </div>
+
+      <div class="pl-panel pl-set-panel">
+        <div class="pl-panel-head"><h2>Password</h2></div>
+        <div class="pl-set-body">
+          <form id="pl-set-pw-form" autocomplete="off">
+            <div class="pl-set-row">
+              <span class="pl-set-k"><label for="pl-set-pw1">New password</label></span>
+              <span class="pl-set-v">
+                <input type="password" id="pl-set-pw1" class="pl-input" autocomplete="new-password" minlength="8" required>
+              </span>
+            </div>
+            <div class="pl-set-row">
+              <span class="pl-set-k"><label for="pl-set-pw2">Repeat it</label></span>
+              <span class="pl-set-v">
+                <input type="password" id="pl-set-pw2" class="pl-input" autocomplete="new-password" minlength="8" required>
+                <button class="pl-btn sm" type="submit">Change password</button>
+              </span>
+            </div>
+            <p class="pl-set-msg" id="pl-set-pw-msg" hidden></p>
+          </form>
+          <p class="pl-set-note">
+            You are signed in, so your current password is not needed here.
+            If you have forgotten it, sign out and use “Forgot password?”.
+          </p>
+        </div>
+      </div>
+
+      <div class="pl-panel pl-set-panel" id="pl-set-users" hidden>
+        <div class="pl-panel-head">
+          <h2>People with access</h2>
+          <button class="pl-btn sm" type="button" id="pl-set-add">Add someone</button>
+        </div>
+        <div class="pl-set-body">
+          <form id="pl-set-add-form" hidden autocomplete="off">
+            <div class="pl-set-row">
+              <span class="pl-set-k"><label for="pl-set-add-name">Name</label></span>
+              <span class="pl-set-v"><input type="text" id="pl-set-add-name" class="pl-input" maxlength="80" required></span>
+            </div>
+            <div class="pl-set-row">
+              <span class="pl-set-k"><label for="pl-set-add-email">Email</label></span>
+              <span class="pl-set-v">
+                <input type="email" id="pl-set-add-email" class="pl-input" required>
+                <button class="pl-btn sm" type="submit">Send invite</button>
+                <button class="pl-btn ghost sm" type="button" id="pl-set-add-cancel">Cancel</button>
+              </span>
+            </div>
+            <p class="pl-set-note">
+              They are emailed a link and choose their own password. Nobody
+              needs to know anybody else’s.
+            </p>
+            <p class="pl-set-msg" id="pl-set-add-msg" hidden></p>
+          </form>
+          <div id="pl-set-user-list"></div>
+        </div>
+      </div>
+
+    </section>
+
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261224n"></script>
-<script src="/portal/logos.js?v=20261224n"></script>
-<script src="/portal/auth.js?v=20261224n"></script>
+<script src="/portal/config.js?v=20261224p"></script>
+<script src="/portal/logos.js?v=20261224p"></script>
+<script src="/portal/auth.js?v=20261224p"></script>
 <script src="/portal/vendor/chart.umd.js?v=855c5ce8"></script>
-<script src="/portal/portal.js?v=20261224n"></script>
+<script src="/portal/portal.js?v=20261224p"></script>
+<script src="/portal/settings.js?v=20261224p"></script>
 </body>
 </html>
