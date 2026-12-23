@@ -226,6 +226,31 @@ a:hover { color: var(--blue-hot); }
   display: grid; place-items: center;
   font-family: var(--font-display); font-style: italic; font-weight: 800; color: var(--blue);
 }
+/* THE CLIENT'S OWN LOGO where their initials would be. Square rather than
+   round, and white rather than tinted: these are the marketing site's
+   logo-wall files, several of them wordmarks on a white ground, and a circle
+   would crop the ends off those. Wider than the initials circle for the same
+   reason the admin list's box is - a wordmark squeezed into 38px of width is
+   unreadable. */
+.pl-user.with-logo {
+  display: block;
+}
+.pl-avatar.has-logo {
+  /* FLEX, not the grid .pl-avatar uses for its initials. In a grid the
+     image's max-height resolves against the grid area rather than the box,
+     so a tall logo rendered 67px high inside a 52px box and spilled over
+     the name beneath it. */
+  width: 100%; height: 52px; border-radius: 8px;
+  background: #FFFFFF; padding: 6px 8px; font-size: 0;
+  margin-bottom: 0.5rem;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.pl-avatar.has-logo img {
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto; object-fit: contain; display: block;
+}
+
 .pl-user .nm { font-weight: 700; font-size: 0.88rem; }
 .pl-user .biz { font-size: 0.75rem; color: var(--dim); }
 
@@ -881,6 +906,13 @@ button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10)
 .pl-group-note {
   margin: 0 0 0.9rem;
   font-size: 0.82rem; color: var(--muted); max-width: 62ch; line-height: 1.5;
+}
+
+/* A note under a table's heading. Used by Top searches, whose figures do not
+   add up to the total above it on purpose. */
+.pl-table-note {
+  margin: -0.15rem 0 0.9rem; font-size: 0.8rem; line-height: 1.5;
+  color: var(--dim); max-width: 68ch;
 }
 .pl-group .pl-kpis-main { margin-bottom: 0.9rem; }
 .pl-group .pl-kpis:last-child { margin-bottom: 0; }

@@ -740,7 +740,11 @@
       }).join("");
       var panel = document.createElement("div");
       panel.className = "pl-panel";
+      /* A table may carry a note. The top searches one needs it: its figures
+         deliberately do not add up to the total above, and a client who adds
+         them up should find the reason here rather than assume a fault. */
       panel.innerHTML = '<div class="pl-panel-head"><h3>' + esc(t.title || "") + "</h3></div>" +
+        (t.note ? '<p class="pl-table-note">' + esc(t.note) + "</p>" : "") +
         '<div class="pl-table-scroll"><table class="pl-table"><thead><tr>' + head +
         "</tr></thead><tbody>" + body + "</tbody></table></div>";
       host.appendChild(panel);
@@ -1835,7 +1839,49 @@
       });
     }
 
-    var tables = [{
+    var tables = [];
+
+    /* TOP QUERIES, where there are any. Above the metric dump, because this
+       is the part of a Search Console report a client reads first: the
+       clicks total says the site got 304 visits, and this says what for. */
+    var tq = row.gsc_top_queries;
+    if (typeof tq === "string") { try { tq = JSON.parse(tq); } catch (e) { tq = null; } }
+    if (platform === "seo" && tq && tq.length) {
+      var named = tq.reduce(function (a, r) { return a + num(r.c); }, 0);
+      var total = row.gsc_top_queries_clicks;
+      tables.push({
+        title: "Top searches",
+        /* Said plainly, because the figures below do NOT add up to the clicks
+           total above and a client who adds them will notice. Google withholds
+           rare searches for privacy; what share it withholds is not something
+           we choose or can change. */
+        /* "of 206 clicks", not "of this period's 206 clicks": 206 is the
+           clicks on the days a list was collected for, which is the period's
+           total only once every day has one. */
+        note: (total
+          ? "Google names the searches behind " + countExact(named) + " of " + countExact(total) + " clicks. "
+          : "") +
+          "It holds back searches too rare to report without identifying someone, so these are a part of the total rather than all of it.",
+        columns: [
+          { key: "q", label: "Search" },
+          { key: "c", label: "Clicks", align: "num" },
+          { key: "i", label: "Impressions", align: "num" },
+          { key: "ctr", label: "CTR", align: "num" },
+          { key: "p", label: "Position", align: "num" }
+        ],
+        rows: tq.slice(0, 25).map(function (r) {
+          return {
+            q: r.q,
+            c: countExact(r.c),
+            i: countExact(r.i),
+            ctr: exact(num(r.ctr), 2) + "%",
+            p: r.p == null ? "—" : exact(num(r.p), 1)
+          };
+        })
+      });
+    }
+
+    tables.push({
       title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
       /* chartLabel, not label. On a channel split into sections the card says
@@ -1846,7 +1892,7 @@
         return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
                  v: fmtMetric(colNum(row, k.col), k.fmt) };
       })
-    }];
+    });
 
     return { summary: { cards: cards, metrics: metrics }, kpis: kpis, groups: groups,
              charts: charts, series: series, tables: tables };
@@ -2093,7 +2139,75 @@
       if (other != null) out[col] = round(100 - other, 1);
     });
 
+    /* The query list AND the clicks on the days it was built from. Those are
+       not the period's total clicks whenever a day carries no list - before
+       the backfill reaches it, say - and comparing the list against the
+       period total would then blame Google's privacy filter for a day we
+       never asked about. */
+    var fq = foldQueries(days);
+    out.gsc_top_queries = fq ? fq.list : null;
+    out.gsc_top_queries_clicks = fq ? fq.clicks : null;
+
     return out;
+  }
+
+  /* THE PERIOD'S TOP QUERIES, from the daily lists.
+
+     Each day's row holds what Search Console named for that date - up to a
+     hundred queries with their clicks, impressions and position. Adding the
+     days up means one query appears once with its totals, which is what a
+     client wants to read.
+
+     Position is weighted by IMPRESSIONS, not averaged flat. A query that was
+     seen 400 times at position 4 and twice at position 60 sits at 4, which is
+     where searchers actually found it; a flat mean would say 32 and be true
+     of no day.
+
+     WHAT THIS CANNOT SHOW. Google withholds rare queries for privacy, and it
+     withholds more of them the shorter the window - measured on these
+     accounts on 2026-12-23, a single day names 5-9% of clicks where a
+     thirty-day window names 9-27%. A query clicked once a day is therefore
+     hidden on every day and never appears here however long the period. The
+     table says so on its face rather than letting the figures imply they add
+     up to the total. Rudy chose this over a fixed window that would not
+     follow the date picker. */
+  function foldQueries(days) {
+    var by = {}, any = false, basis = 0;
+    days.forEach(function (d) {
+      var list = d.gsc_top_queries;
+      if (typeof list === "string") {
+        try { list = JSON.parse(list); } catch (e) { return; }
+      }
+      if (!list || !list.length) return;
+      any = true;
+      basis += num(d.gsc_total_clicks);
+      list.forEach(function (r) {
+        if (!r || !r.q) return;
+        var e = by[r.q] || (by[r.q] = { q: r.q, c: 0, i: 0, pTop: 0, pBot: 0 });
+        e.c += num(r.c);
+        e.i += num(r.i);
+        var w = num(r.i);
+        if (w > 0 && r.p != null) { e.pTop += num(r.p) * w; e.pBot += w; }
+      });
+    });
+    /* No day in this period carried a list: we never asked, which is not the
+       same as a period in which nobody searched. */
+    if (!any) return null;
+
+    var list = Object.keys(by).map(function (k) {
+      var e = by[k];
+      return {
+        q: e.q, c: e.c, i: e.i,
+        ctr: e.i ? round((e.c / e.i) * 100, 2) : 0,
+        p: e.pBot ? round(e.pTop / e.pBot, 1) : null
+      };
+    }).sort(function (a, b) {
+      /* Clicks first, then impressions - most of these have no clicks at all,
+         and ordering those by impressions puts the ones people actually saw
+         above the ones they did not. */
+      return (b.c - a.c) || (b.i - a.i);
+    });
+    return { list: list, clicks: basis };
   }
 
   /* Daily rows become weeks; anything already covering a span is left alone. */
