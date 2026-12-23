@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261224">
+<link rel="stylesheet" href="/portal/portal.css?v=20261224b">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -61,12 +61,6 @@
         Website Analytics
       </button>
 
-      <!-- Set apart from the reporting channels above: this is the Friday
-           video + PDF, not another analytics page. -->
-      <button class="pl-nav-item pl-nav-standalone" data-view="weekly">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M22 8l-6 4 6 4V8z"/></svg>
-        Weekly Report
-      </button>
     </nav>
     <div class="pl-sidebar-foot">
       <div class="pl-user">
@@ -279,30 +273,13 @@
       <div class="pl-empty" data-empty="website" hidden></div>
     </section>
 
-    <!-- WEEKLY REPORT - Friday video + PDF, with a permanent archive -->
-    <section class="pl-view" data-view="weekly" aria-label="Weekly report">
-      <div class="pl-weekly-head">
-        <div>
-          <p class="pl-muted" id="pl-weekly-sub" style="margin:0 0 0.35rem">
-            A short video walkthrough and a written breakdown, published every Friday.
-          </p>
-        </div>
-        <label class="pl-weekly-pick">
-          <span class="pl-dim">Week</span>
-          <select id="pl-weekly-select" aria-label="Choose a week"></select>
-        </label>
-      </div>
-      <div id="pl-weekly-current"></div>
-      <div id="pl-weekly-archive"></div>
-      <div class="pl-empty" data-empty="weekly" hidden></div>
-    </section>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261224"></script>
-<script src="/portal/auth.js?v=20261224"></script>
+<script src="/portal/config.js?v=20261224b"></script>
+<script src="/portal/auth.js?v=20261224b"></script>
 <script src="/portal/vendor/chart.umd.js?v=855c5ce8"></script>
-<script src="/portal/portal.js?v=20261224"></script>
+<script src="/portal/portal.js?v=20261224b"></script>
 </body>
 </html>

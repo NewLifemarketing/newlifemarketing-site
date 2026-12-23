@@ -34,7 +34,6 @@
     website:  { title: "Website Analytics", platform: "website", section: "website" },
     /* Not a reporting channel: the Friday video + PDF. No platform, and no
        section gate — every client gets it. */
-    weekly:   { title: "Weekly Report", platform: null, section: null },
     onboarding: { title: "Onboarding", platform: null, section: null }
   };
   /* Overview channel blocks, in display order */
@@ -1755,6 +1754,23 @@
     add("last_year", "Last year", ly + "-01-01", ly + "-12-31", "more");
     if (oldest) add("maximum", "Maximum", oldest, y, "more");
 
+    /* EVERY MONTH WE HOLD, newest first. Rudy asked for these on 2026-12-23
+       and they earn their place: a month is how an invoice, a bank statement
+       and a budget are cut, so "how did November go" is a question people
+       actually ask. The current month runs to yesterday, not to its last day,
+       for the same reason every other period does. */
+    if (oldest) {
+      var mIso = firstOf(y), guard = 0;
+      while (mIso >= firstOf(oldest) && guard++ < 120) {
+        var mEnd = shiftDay(addMonths(mIso, 1), -1);
+        if (mEnd > y) mEnd = y;
+        add("m:" + mIso,
+            DR_MONTHS[Number(mIso.slice(5, 7)) - 1] + " " + mIso.slice(0, 4),
+            mIso, mEnd, "months");
+        mIso = addMonths(mIso, -1);
+      }
+    }
+
     defs.forEach(function (d) {
       if (d.end > y) { d.off = true; d.why = "tonight"; }
       else if (!daysIn(d.start, d.end).length) { d.off = true; d.why = "no data"; }
@@ -1775,12 +1791,12 @@
       pp.key = d.key;
       out.push(pp);
     });
-    metricWeeks.forEach(function (r) {
-      out.push({ start: r.period_start, end: r.period_end, week: r.report_date,
-                 key: "wk:" + r.report_date,
-                 label: fmtRange(r.period_start, r.period_end),
-                 display: fmtRange(r.period_start, r.period_end) });
-    });
+    /* The report weeks used to be listed under the presets. Rudy dropped them
+       on 2026-12-23, now that months are here: a week running Friday to
+       Thursday is a reporting artefact, not a period anyone thinks in, and
+       any week is still reachable by picking its two dates. metricWeeks is
+       still built - it is what tells loadPeriods there are collector rows at
+       all - it is just no longer something to choose. */
     return out;
   }
 
@@ -1810,207 +1826,6 @@
       .catch(function () { metricWeeks = []; metricDays = []; return []; });
   }
 
-  /* ---------------- weekly report: Friday video + PDF ----------------
-     One row per client per week in public.weekly_reports, kept permanently so
-     a client can come back months later and watch an old one.
-
-     Each asset is EITHER a path in the private `client-files` storage bucket
-     (fetched through a short-lived signed URL) OR an external link. Both are
-     supported deliberately: weekly video across every client would exhaust the
-     Supabase free tier's 1 GB storage within weeks, so an external host is the
-     workable option until storage is sized for it. */
-
-  var weeklyRows = [];       /* newest first */
-  var weeklySel = null;      /* week_ending of the selected row */
-  var weeklySelect = document.getElementById("pl-weekly-select");
-
-  function weekLabel(d) {
-    if (!d) return "";
-    var p = String(d).split("-");
-    var M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return M[parseInt(p[1], 10) - 1] + " " + parseInt(p[2], 10) + ", " + p[0];
-  }
-
-  /* Known video hosts get an embed; anything else is offered as a link rather
-     than guessed at, so an unexpected URL cannot render a broken black box. */
-  function embedUrl(url) {
-    var u = String(url || "");
-    var m;
-    if ((m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/))) {
-      return "https://www.youtube.com/embed/" + m[1];
-    }
-    if ((m = u.match(/youtube\.com\/embed\/([\w-]{6,})/))) return u;
-    if ((m = u.match(/loom\.com\/(?:share|embed)\/([0-9a-f]{8,})/i))) {
-      return "https://www.loom.com/embed/" + m[1];
-    }
-    if ((m = u.match(/vimeo\.com\/(?:video\/)?(\d{6,})/))) {
-      return "https://player.vimeo.com/video/" + m[1];
-    }
-    if ((m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))) {
-      return "https://drive.google.com/file/d/" + m[1] + "/preview";
-    }
-    return null;
-  }
-
-  /* Storage paths are private; a signed URL is minted per view and expires. */
-  function signedUrl(path) {
-    if (!path || !ctx || !ctx.sb || !ctx.sb.storage) return Promise.resolve(null);
-    try {
-      return ctx.sb.storage.from("client-files").createSignedUrl(path, 3600)
-        .then(function (r) { return (r && r.data && r.data.signedUrl) || null; })
-        .catch(function () { return null; });
-    } catch (e) { return Promise.resolve(null); }
-  }
-
-  function renderWeeklyCurrent(row) {
-    var host = document.getElementById("pl-weekly-current");
-    if (!host) return;
-    if (!row) { host.innerHTML = ""; return; }
-
-    var when = weekLabel(row.week_ending);
-    var title = row.title || ("Week ending " + when);
-    host.innerHTML =
-      '<div class="pl-panel">' +
-        '<div class="pl-panel-head"><h3>' + esc(title) + "</h3>" +
-        '<span class="pl-dim">' + esc(when) + "</span></div>" +
-        '<div class="pl-weekly-video"></div>' +
-        (row.summary ? '<p class="pl-muted" style="margin:0.25rem 0 0">' + esc(row.summary) + "</p>" : "") +
-        '<div class="pl-weekly-actions"></div>' +
-      "</div>";
-
-    var videoHost = host.querySelector(".pl-weekly-video");
-    var actions = host.querySelector(".pl-weekly-actions");
-
-    /* --- video --- */
-    if (row.video_url) {
-      var emb = embedUrl(row.video_url);
-      if (emb) {
-        videoHost.innerHTML = '<div class="pl-video-wrap"><iframe src="' + esc(emb) +
-          '" allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture; fullscreen"' +
-          ' allowfullscreen title="' + esc(title) + '"></iframe></div>';
-      } else {
-        actions.innerHTML += '<a class="pl-btn" href="' + esc(row.video_url) +
-          '" target="_blank" rel="noopener">Watch the video →</a>';
-      }
-    } else if (row.video_path) {
-      /* Attach the panel first, then set src. A <video> (like an <img>) that is
-         given a source while detached never starts loading. */
-      videoHost.innerHTML = '<div class="pl-video-wrap"><video controls preload="metadata"></video></div>';
-      var vid = videoHost.querySelector("video");
-      signedUrl(row.video_path).then(function (u) {
-        if (u) { vid.src = u; return; }
-        videoHost.innerHTML = '<p class="pl-muted" style="margin:0">This week’s video could not be loaded. ' +
-          'Email <a href="mailto:contact@newlifemarketing.ca">contact@newlifemarketing.ca</a> and we’ll send it over.</p>';
-      });
-    }
-
-    /* --- pdf --- */
-    if (row.pdf_url) {
-      actions.innerHTML += '<a class="pl-btn ghost" href="' + esc(row.pdf_url) +
-        '" target="_blank" rel="noopener">Open the PDF breakdown</a>';
-    } else if (row.pdf_path) {
-      var a = document.createElement("a");
-      a.className = "pl-btn ghost";
-      a.textContent = "Open the PDF breakdown";
-      a.target = "_blank"; a.rel = "noopener";
-      a.href = "#";
-      a.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        a.textContent = "Opening…";
-        signedUrl(row.pdf_path).then(function (u) {
-          a.textContent = "Open the PDF breakdown";
-          if (u) window.open(u, "_blank", "noopener");
-          else alert("That PDF could not be opened. Please email contact@newlifemarketing.ca.");
-        });
-      });
-      actions.appendChild(a);
-    }
-
-    if (!row.video_url && !row.video_path && !row.pdf_url && !row.pdf_path) {
-      videoHost.innerHTML = '<p class="pl-muted" style="margin:0">This week’s report is being prepared.</p>';
-    }
-  }
-
-  function renderWeeklyArchive() {
-    var host = document.getElementById("pl-weekly-archive");
-    if (!host) return;
-    if (weeklyRows.length < 2) { host.innerHTML = ""; return; }
-    host.innerHTML =
-      '<div class="pl-panel"><div class="pl-panel-head"><h3>Past weekly reports</h3>' +
-      '<span class="pl-dim">' + weeklyRows.length + " in total</span></div>" +
-      '<div class="pl-archive-list"></div></div>';
-    var list = host.querySelector(".pl-archive-list");
-    weeklyRows.forEach(function (r) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "pl-archive-row" + (r.week_ending === weeklySel ? " on" : "");
-      var tags = [];
-      if (r.video_url || r.video_path) tags.push('<span class="pl-tag on">Video</span>');
-      if (r.pdf_url || r.pdf_path) tags.push('<span class="pl-tag on">PDF</span>');
-      b.innerHTML =
-        "<span><span class=\"pl-archive-when\">" + esc(weekLabel(r.week_ending)) + "</span>" +
-        (r.title ? '<span class="pl-archive-meta"> · ' + esc(r.title) + "</span>" : "") + "</span>" +
-        '<span class="pl-archive-tags">' + (tags.join("") || '<span class="pl-tag">Being prepared</span>') + "</span>";
-      b.addEventListener("click", function () { selectWeek(r.week_ending); });
-      list.appendChild(b);
-    });
-  }
-
-  function selectWeek(weekEnding) {
-    weeklySel = weekEnding;
-    var row = null;
-    for (var i = 0; i < weeklyRows.length; i++) {
-      if (weeklyRows[i].week_ending === weekEnding) { row = weeklyRows[i]; break; }
-    }
-    if (weeklySelect) weeklySelect.value = weekEnding || "";
-    renderWeeklyCurrent(row);
-    renderWeeklyArchive();
-  }
-
-  function renderWeekly() {
-    var emptyHost = document.querySelector('[data-empty="weekly"]');
-    var sub = document.getElementById("pl-weekly-sub");
-    if (emptyHost) { emptyHost.hidden = true; emptyHost.innerHTML = ""; }
-
-    if (!weeklyRows.length) {
-      if (weeklySelect) weeklySelect.hidden = true;
-      document.getElementById("pl-weekly-current").innerHTML = "";
-      document.getElementById("pl-weekly-archive").innerHTML = "";
-      if (sub) sub.textContent = "A short video walkthrough and a written breakdown, published every Friday.";
-      emptyState("weekly", "weekly");
-      return;
-    }
-    if (weeklySelect) {
-      weeklySelect.hidden = false;
-      weeklySelect.innerHTML = weeklyRows.map(function (r) {
-        return '<option value="' + esc(r.week_ending) + '">' + esc(weekLabel(r.week_ending)) + "</option>";
-      }).join("");
-    }
-    if (sub) {
-      sub.textContent = weeklyRows.length === 1
-        ? "Your weekly video walkthrough and written breakdown."
-        : "Every Friday’s video and written breakdown. " + weeklyRows.length + " weeks available.";
-    }
-    selectWeek(weeklySel || weeklyRows[0].week_ending);
-  }
-
-  function loadWeekly() {
-    if (!ctx || !ctx.clientId) { weeklyRows = []; renderWeekly(); return Promise.resolve(); }
-    return ctx.sb.from("weekly_reports")
-      .select("week_ending, title, summary, video_path, video_url, pdf_path, pdf_url, published_at")
-      .eq("client_id", ctx.clientId)
-      .order("week_ending", { ascending: false })
-      .then(function (r) {
-        weeklyRows = (r.data || []);
-        weeklySel = null;
-        renderWeekly();
-      })
-      .catch(function () { weeklyRows = []; renderWeekly(); });
-  }
-
-  if (weeklySelect) weeklySelect.addEventListener("change", function () {
-    selectWeek(weeklySelect.value);
-  });
 
   /* ---------------- sections / sidebar ---------------- */
   function hasSection(section) {
@@ -2120,7 +1935,7 @@
        Resize this view's charts once it is genuinely on screen. */
     if (dirtyChannels[view]) { dirtyChannels[view] = false; renderChannelWhenVisible(view); }
     else resizeChartsIn(view);
-    setPeriodHidden((view === "onboarding") || (view === "weekly") || !periods.length);
+    setPeriodHidden((view === "onboarding") || !periods.length);
     if (app) app.classList.remove("nav-open");
     window.scrollTo(0, 0);
   }
@@ -2147,7 +1962,7 @@
        with history but no collector runs yet still sees something. */
     if (metricWeeks.length) {
       periods = presetPeriods();
-      setPeriodHidden(!periods.length || currentView === "onboarding" || currentView === "weekly");
+      setPeriodHidden(!periods.length || currentView === "onboarding");
       drRender();
       return Promise.resolve(periods);
     }
@@ -2170,7 +1985,7 @@
           out.push({ start: row.period_start, end: row.period_end, label: fmtRange(row.period_start, row.period_end) });
         });
         periods = out;
-        setPeriodHidden(!out.length || currentView === "onboarding" || currentView === "weekly");
+        setPeriodHidden(!out.length || currentView === "onboarding");
         drRender();
         return out;
       });
@@ -2405,18 +2220,14 @@
     } else {
       h += '<button class="pl-dr-more" type="button" data-more="1">See more</button>';
     }
-    /* The completed weeks stay on the list. They are what the weekly note and
-       the client's own habit are built around; Ads Manager has no equivalent
-       and dropping them to look more like it would take something away. */
-    if (metricWeeks.length) {
-      h += '<p class="pl-dr-head">Report weeks</p>';
-      /* The most recent twelve. A client with a year of history has fifty of
-         these and a rail that scrolls past everything else; any older week is
-         still reachable by picking its two dates. */
-      metricWeeks.slice(0, 12).forEach(function (r) {
-        h += drOptHtml("wk:" + r.report_date,
-                       fmtRange(r.period_start, r.period_end), false, "");
-      });
+
+    /* Months get their own heading and are always shown, not hidden behind
+       See more. They are the reason this section exists. */
+    var months = [];
+    defs.forEach(function (d) { if (d.group === "months") months.push(d); });
+    if (months.length) {
+      h += '<p class="pl-dr-head">Months</p>';
+      months.forEach(function (d) { h += drOptHtml(d.key, d.label, d.off, d.why); });
     }
     drRail.innerHTML = h;
   }
@@ -2500,13 +2311,7 @@
     drKey = key;
     if (key === "custom") { drAnchor = null; drRender(); return; }
     var hit = null;
-    if (key.indexOf("wk:") === 0) {
-      metricWeeks.forEach(function (r) {
-        if ("wk:" + r.report_date === key) hit = { start: r.period_start, end: r.period_end };
-      });
-    } else {
-      drDefs().forEach(function (d) { if (d.key === key) hit = d; });
-    }
+    drDefs().forEach(function (d) { if (d.key === key) hit = d; });
     if (!hit) return;
     drFrom = hit.start; drTo = hit.end; drAnchor = null;
     drLeft = addMonths(firstOf(drTo), -1);
@@ -2530,6 +2335,17 @@
     drPanel.hidden = false;
     if (drTrigger) drTrigger.setAttribute("aria-expanded", "true");
     drRender();
+
+    /* KEEP IT ON SCREEN. The panel hangs from the right edge of its trigger,
+       which is fine on a wide monitor and wrong on a laptop: at 1024px its
+       left edge lands outside the window and the preset rail is cut in half,
+       so half the list cannot be read or clicked. Measure it once it has been
+       laid out and nudge it back in by however much is missing. Done here
+       rather than in CSS because how much it overhangs depends on the window,
+       the sidebar and the length of the trigger's own label. */
+    drPanel.style.transform = "";
+    var box = drPanel.getBoundingClientRect();
+    if (box.left < 8) drPanel.style.transform = "translateX(" + Math.ceil(8 - box.left) + "px)";
   }
   function drClose() {
     if (!drPanel || drPanel.hidden) return;
@@ -2647,10 +2463,7 @@
     ctx = e.detail;
     applySections();
     var start = viewFromHash() || "overview";
-    if (!ctx.clientId) { showView(start); renderAll(); renderWeekly(); return; }
-    /* The weekly archive is independent of the reporting periods, so it loads
-       in parallel rather than waiting on them. */
-    loadWeekly();
+    if (!ctx.clientId) { showView(start); renderAll(); return; }
     loadOnboarding();
     loadMetricWeeks().then(function () {
       /* Sidebar visibility depends on what the weeks contain, so it is built
