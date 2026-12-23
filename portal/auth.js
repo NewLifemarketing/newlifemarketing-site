@@ -52,6 +52,60 @@
     "Sign-in is temporarily unavailable — the portal isn't connected to its " +
     "authentication service. Please email contact@newlifemarketing.ca.";
 
+  /* ---- Show/hide on every password box ----------------------------------
+
+     Typing a password you cannot see, into a form that answers a wrong one
+     with "that email and password don't match", is a guessing game. Every
+     password field on every portal page gets a Show button, including the
+     two on the reset page, where a typo you cannot see becomes a password
+     you cannot use.
+
+     Built here rather than in the markup so there is one copy of it and a
+     password box added later is covered without anyone remembering to. It
+     degrades honestly: if this never runs, the fields are ordinary password
+     inputs and sign-in still works.
+
+     The button is type=button. A bare <button> inside a form submits it,
+     which here would mean trying to sign in every time somebody looks at
+     what they typed. */
+  function addPasswordToggles() {
+    var boxes = document.querySelectorAll('input[type="password"]');
+    Array.prototype.forEach.call(boxes, function (input) {
+      if (input.parentNode && input.parentNode.className === "pl-pw-wrap") return;
+
+      var wrap = document.createElement("span");
+      wrap.className = "pl-pw-wrap";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pl-pw-toggle";
+      btn.textContent = "Show";
+      /* The label says what the button DOES, not what the field is doing,
+         which is what a screen reader user needs to hear before pressing. */
+      btn.setAttribute("aria-label", "Show password");
+      wrap.appendChild(btn);
+
+      btn.addEventListener("click", function () {
+        var hidden = input.type === "password";
+        input.type = hidden ? "text" : "password";
+        btn.textContent = hidden ? "Hide" : "Show";
+        btn.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+        /* Focus goes back to the box at the end of what is already typed,
+           so looking at it does not cost you your place. */
+        input.focus();
+        var end = input.value.length;
+        try { input.setSelectionRange(end, end); } catch (e) {}
+      });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", addPasswordToggles);
+  } else {
+    addPasswordToggles();
+  }
+
   /* ================= LOGIN PAGE ================= */
   var loginForm = qs("pl-login-form");
   if (loginForm) {

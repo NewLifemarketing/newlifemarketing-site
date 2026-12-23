@@ -137,6 +137,22 @@ a:hover { color: var(--blue-hot); }
   font: inherit;
 }
 .pl-field input:focus { border-color: var(--blue); outline: none; }
+
+/* Show/hide password. The wrapper is added by auth.js around each password
+   box; the right-hand padding keeps a long password from running underneath
+   the button. Says "Show" rather than carrying an eye icon, because an eye
+   is ambiguous - half the web means "it is hidden, press to see" by it and
+   the other half means "it is showing". A word cannot be read backwards. */
+.pl-pw-wrap { position: relative; display: block; }
+.pl-pw-wrap input { padding-right: 4.1rem; }
+.pl-pw-toggle {
+  position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.03em;
+  color: var(--muted); padding: 0.35rem 0.5rem; border-radius: 6px;
+}
+.pl-pw-toggle:hover { color: var(--white); }
+.pl-pw-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .pl-row-between { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.4rem; }
 .pl-row-between label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); }
 .pl-note { font-size: 0.78rem; color: var(--dim); text-align: center; margin-top: 1.4rem; }
