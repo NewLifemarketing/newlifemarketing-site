@@ -927,3 +927,71 @@ button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10)
 }
 .pl-group .pl-kpis-main { margin-bottom: 0.9rem; }
 .pl-group .pl-kpis:last-child { margin-bottom: 0; }
+
+/* ---------------- Settings ----------------
+   The view is plain on purpose: it is the one page in the portal that is not
+   a report, and anything that looks like a chart here would read as data. */
+.pl-nav-settings { margin-bottom: 0.4rem; }
+
+.pl-set-panel { margin-bottom: 1rem; }
+.pl-set-body { padding: 0.9rem 1rem 1rem; }
+
+.pl-set-row {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  padding: 0.45rem 0;
+}
+.pl-set-k { font-size: 0.85rem; color: var(--dim); }
+.pl-set-v { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+/* The portal already styles inputs through .pl-field; this view does not use
+   that wrapper, so the same look is restated rather than nested one deeper. */
+.pl-input {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--white);
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+}
+.pl-input:focus { border-color: var(--blue); outline: none; }
+.pl-set-v .pl-input { flex: 1 1 16rem; min-width: 0; }
+.pl-set-fixed { font-size: 0.9rem; color: var(--white); }
+
+.pl-set-note {
+  margin: 0.7rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--dim);
+  max-width: 44rem;
+}
+.pl-set-msg { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--dim); }
+.pl-set-msg.ok  { color: #1f9d55; }
+.pl-set-msg.bad { color: #c0392b; }
+
+.pl-set-table { margin-top: 0.4rem; }
+.pl-set-table td { padding: 0.6rem 0.4rem; vertical-align: middle; }
+.pl-set-table td.nm { font-weight: 600; }
+.pl-set-table td.rl { color: var(--dim); font-size: 0.85rem; width: 7rem; }
+.pl-set-table td.ac { text-align: right; white-space: nowrap; }
+.pl-set-table td.ac .pl-btn { margin-left: 0.4rem; }
+
+/* Removing a login deletes the account rather than parking it, so the control
+   that does it should not look like the one beside it. */
+.pl-btn.danger { color: #c0392b; border-color: rgba(192, 57, 43, 0.35); }
+.pl-btn.danger:hover { background: rgba(192, 57, 43, 0.08); border-color: #c0392b; }
+
+@media (max-width: 640px) {
+  .pl-set-row { grid-template-columns: 1fr; gap: 0.3rem; padding: 0.6rem 0; }
+  .pl-set-table td.ac { text-align: left; }
+  .pl-set-table td.ac .pl-btn { margin: 0.3rem 0.4rem 0 0; }
+}
+
+/* The business picker, for the few people who hold more than one portal. */
+.pl-client-switch {
+  width: 100%;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+}
