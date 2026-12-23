@@ -225,7 +225,39 @@
         var nameEl = qs("pl-clientname"), bizEl = qs("pl-clientbiz"), initEl = qs("pl-initials");
         function setInitials(src) {
           if (!initEl || !src) return;
+          initEl.classList.remove("has-logo");
           initEl.textContent = src.split(/[\s@]+/).slice(0, 2).map(function (w) { return (w[0] || "").toUpperCase(); }).join("");
+        }
+
+        /* THE CLIENT'S OWN LOGO in the sidebar, in place of their initials.
+           Rudy, 2026-12-23. The same files the admin console lists them with,
+           from portal/logos.js, so there is one mapping rather than two.
+
+           Keyed on clients.name, not on the display name: business_name is
+           what the sidebar shows ("Sophia's Artisan Gardens"), while the list
+           is keyed on the shorter name the clients table holds. Falls back to
+           whatever initials setInitials already put there, so a client we hold
+           no logo for loses nothing. */
+        function setLogo(clientName, label) {
+          if (!initEl || !window.PORTAL_LOGOS) return;
+          var url = window.PORTAL_LOGOS.urlFor(clientName);
+          if (!url) return;
+          var img = new Image();
+          img.alt = label || clientName || "";
+          img.decoding = "async";
+          /* Only swap the initials out once the file has actually loaded. A
+             renamed or missing file then leaves the initials standing instead
+             of an empty box. */
+          img.onload = function () {
+            initEl.textContent = "";
+            initEl.classList.add("has-logo");
+            initEl.appendChild(img);
+            /* The row becomes a stack so the logo gets the sidebar's full
+               width. Marked on the parent rather than matched with :has() so
+               the rule needs nothing of the browser. */
+            if (initEl.parentNode) initEl.parentNode.classList.add("with-logo");
+          };
+          img.src = url;
         }
         if (nameEl) nameEl.textContent = session.user.email || "Signed in";
         if (bizEl) bizEl.textContent = "";
@@ -295,6 +327,13 @@
                 : ((p && p.full_name) || session.user.email || "Signed in");
               if (bizEl) bizEl.textContent = asClient ? "Viewed by " + (p && p.full_name ? p.full_name : "admin") : shown;
               setInitials(shown || (p && p.full_name) || session.user.email || "");
+              /* The client's name as the clients table holds it, which is what
+                 the logo list is keyed on - under "view as" that is the client
+                 being viewed, not the admin doing the viewing. */
+              var logoName = asClient
+                ? (clientRow && clientRow.name)
+                : (p && p.clients && p.clients.name);
+              setLogo(logoName, shown);
               if (asClient) adminBanner(shown);
             }
 
