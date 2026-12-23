@@ -907,5 +907,12 @@ button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10)
   margin: 0 0 0.9rem;
   font-size: 0.82rem; color: var(--muted); max-width: 62ch; line-height: 1.5;
 }
+
+/* A note under a table's heading. Used by Top searches, whose figures do not
+   add up to the total above it on purpose. */
+.pl-table-note {
+  margin: -0.15rem 0 0.9rem; font-size: 0.8rem; line-height: 1.5;
+  color: var(--dim); max-width: 68ch;
+}
 .pl-group .pl-kpis-main { margin-bottom: 0.9rem; }
 .pl-group .pl-kpis:last-child { margin-bottom: 0; }
