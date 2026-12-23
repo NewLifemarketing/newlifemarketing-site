@@ -187,7 +187,11 @@
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } } },
       scales: {
-        x: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 11 } } },
+        /* No vertical gridlines. They were one line per day, so a 90-day
+           range drew ninety of them and the chart read as a grid with a
+           line somewhere in it. The horizontal ones stay - those are what
+           you actually measure a value against. */
+        x: { grid: { display: false }, ticks: { color: TICK, font: { size: 11 } } },
         y: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 11 } }, beginAtZero: true }
       }
     }, extra || {});
