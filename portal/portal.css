@@ -465,6 +465,31 @@ a:hover { color: var(--blue-hot); }
 .pl-crow:last-child { border-bottom: 0; padding-bottom: 0; }
 .pl-crow:first-child { padding-top: 0; }
 .pl-crow-main { min-width: 260px; flex: 1; }
+
+/* THE CLIENT'S LOGO, so the list is scannable by sight rather than by
+   reading ten names. Fixed box with the logo contained inside it: these
+   files are the marketing site's logo-wall art and their shapes vary from
+   a tall badge to a long wordmark, so anything that stretched them to fill
+   would distort half of them. */
+.pl-crow-logo {
+  /* WIDER THAN IT IS TALL, because most of these are wordmarks. In a square
+     box a long wordmark contains down to a few illegible pixels of height
+     while the space either side of it goes unused - Barrie Insulation and
+     Chicken on the Run were unreadable at 56 wide. */
+  flex: 0 0 auto; width: 92px; height: 58px; border-radius: 10px;
+  border: 1px solid var(--line); background: #FFFFFF;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 7px 9px;
+}
+.pl-crow-logo img {
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto; object-fit: contain; display: block;
+}
+/* No logo on file: initials, so the row keeps its shape. */
+.pl-crow-logo.is-mono {
+  background: var(--surface-2); color: var(--dim);
+  font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; padding: 0;
+}
 .pl-crow-name { font-weight: 700; font-size: 1.02rem; letter-spacing: -0.012em; color: var(--white); }
 .pl-crow-meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.2rem; }
 .pl-crow-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }

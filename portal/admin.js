@@ -80,6 +80,58 @@
     b.addEventListener("click", function () { document.querySelector(".pl-app").classList.remove("nav-open"); });
   });
 
+  /* ---------------- client logos ----------------
+
+     The site already carries every client's logo in assets/logos/wall, put
+     there for the logo wall on the marketing pages, so the admin console
+     serves the same files from the same origin. No upload, no bucket, no
+     third-party favicon service, and nothing to keep in step with a second
+     copy.
+
+     Keyed on clients.name because that is what the console already shows and
+     it reads as English; the ids are opaque. A client with no entry - a new
+     one, or YR Firearms, which has no portal row yet - falls through to a
+     monogram, so the list never has a hole in it. Both Aaron's share one
+     logo: it is one brand in two cities. */
+  var LOGOS = {
+    "a&r design":          "ar-design-build.png",
+    "aaron's sudbury":     "aarons-furniture.png",
+    "aaron's thunder bay": "aarons-furniture.png",
+    "barrie insulation":   "barrie-insulation-systems.png",
+    "chicken on the run":  "chicken-on-the-run.png",
+    "dmt building":        "dmt-building-group.png",
+    "elite cards toronto": "elite-cards-toronto.png",
+    "raw gourmet":         "raw-gourmet.png",
+    "samantha joeo":       "samantha-joe-fitness.png",
+    "sophia's garden":     "sophias-garden-artisan.png",
+    "yr firearms":         "yr-firearms.png"
+  };
+
+  /* Initials for a client we hold no logo for. Two letters from two words,
+     otherwise the first two of the one word. */
+  function monogram(name) {
+    var parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+    if (parts.length > 1) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(parts[0] || "?").slice(0, 2).toUpperCase();
+  }
+
+  function logoHtml(c) {
+    var file = LOGOS[String(c.name || "").trim().toLowerCase()];
+    var label = c.business_name || c.name || "";
+    if (!file) {
+      return '<div class="pl-crow-logo is-mono" aria-hidden="true">' +
+             esc(monogram(label)) + "</div>";
+    }
+    /* onerror, not a bare img: a renamed or deleted file would otherwise
+       leave a broken-image icon sitting in the list. */
+    return '<div class="pl-crow-logo">' +
+             '<img src="/assets/logos/wall/' + esc(file) + '" alt="' + esc(label) + '" ' +
+             'loading="lazy" decoding="async" ' +
+             'onerror="this.parentNode.className=\'pl-crow-logo is-mono\';' +
+             'this.parentNode.textContent=\'' + esc(monogram(label)) + '\';">' +
+           "</div>";
+  }
+
   /* ---------------- render: client list ---------------- */
   function renderClients() {
     document.getElementById("pl-client-count").textContent =
@@ -110,6 +162,7 @@
         : '<span class="pl-stale">No data loaded</span>';
       return '' +
         '<div class="pl-crow">' +
+          logoHtml(c) +
           '<div class="pl-crow-main">' +
             '<div class="pl-crow-name">' + esc(c.business_name || c.name) +
               (c.monthly_value ? ' <span class="pl-mrr">' + esc(money(c.monthly_value)) + "</span>" : "") +
@@ -261,7 +314,12 @@
         notAdmin("This console is for NewLife staff. Your account is not an admin.");
         return;
       }
-      renderClients(); renderRollup(); renderHealth(); initWeekly();
+      /* initWeekly() used to stand here. It filled in the weekly video and
+         PDF upload panel, and that whole panel went when Rudy had video
+         reporting removed - but the call was left behind, so the admin
+         console threw "initWeekly is not defined" on every single load.
+         Nothing ran after it, which is why the symptom was invisible. */
+      renderClients(); renderRollup(); renderHealth();
     });
   }
 
