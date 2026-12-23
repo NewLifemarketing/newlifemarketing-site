@@ -201,9 +201,17 @@
     var at = sel.indexOf(k.col);
     var on = at !== -1 ? " on c-" + toneFor(k.col, trioCols, at, toneMap) : "";
     var plot = k.plottable ? "" : " noplot";
-    return '<button type="button" class="pl-kpi' + on + plot + '"' +
+    /* A CHECKBOX, like Search Console. The cards ARE the legend there: each
+       carries a tick in its metric's colour, and the tick is what says the
+       line is on the chart. A card that cannot go on because four are
+       already there is dimmed rather than silently swapping one out. */
+    var full = sel.length >= MAX_PICKS && at === -1;
+    var box = k.plottable
+      ? '<span class="k-check" aria-hidden="true"></span>'
+      : "";
+    return '<button type="button" class="pl-kpi' + on + plot + (full ? " full" : "") + '"' +
            (k.plottable ? ' data-col="' + esc(k.col) + '"' : " disabled") +
-           ' aria-pressed="' + (at !== -1) + '">' +
+           ' aria-pressed="' + (at !== -1) + '">' + box +
            '<div class="k-label">' + esc(k.label) + '</div>' +
            '<div class="k-value">' + esc(k.value) + '</div></button>';
   }
@@ -275,22 +283,60 @@
       interaction: { mode: "index", intersect: false, axis: "x" },
       hover: { mode: "index", intersect: false },
       plugins: {
-        legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } },
+        /* FILLED SQUARES in the key, like Search Console's. Chart.js draws a
+           legend box using the dataset's fill, and a line series has none, so
+           every key was a hollow outline - the colour was a thin ring you had
+           to look at twice. generateLabels paints the box in the line's own
+           colour instead. */
+        legend: {
+          labels: {
+            color: LEGEND, boxWidth: 11, boxHeight: 11, padding: 16,
+            font: { size: 11 },
+            generateLabels: function (chart) {
+              return chart.data.datasets.map(function (d, i) {
+                return {
+                  text: d.label,
+                  fillStyle: d.borderColor,
+                  strokeStyle: d.borderColor,
+                  lineWidth: 0,
+                  borderRadius: 2,
+                  hidden: !chart.isDatasetVisible(i),
+                  datasetIndex: i
+                };
+              });
+            }
+          }
+        },
+        /* THE HOVER BOX, after Search Console's. White card, thin border, a
+           soft drop shadow, the date on its own line in grey above the
+           figures, and each metric marked by a small filled SQUARE in its
+           line's colour - not Chart.js's default bordered swatch, which
+           draws a second colour around the first and reads as a button. */
         tooltip: {
           mode: "index", intersect: false,
           backgroundColor: "#FFFFFF",
-          titleColor: "#0A0E17", bodyColor: "#0A0E17",
-          borderColor: "rgba(10,14,23,0.14)", borderWidth: 1,
-          padding: 10, cornerRadius: 8, displayColors: true, boxWidth: 8, boxHeight: 8,
-          titleFont: { size: 12, weight: "600" }, bodyFont: { size: 12 },
+          titleColor: "#5F6B7C", bodyColor: "#0A0E17",
+          borderColor: "rgba(10,14,23,0.12)", borderWidth: 1,
+          padding: { top: 9, bottom: 9, left: 11, right: 13 },
+          cornerRadius: 8,
+          displayColors: true, boxWidth: 9, boxHeight: 9, boxPadding: 5,
+          usePointStyle: false,
+          titleFont: { size: 11, weight: "500" }, titleMarginBottom: 7,
+          bodyFont: { size: 12.5, weight: "500" }, bodySpacing: 5,
+          caretSize: 0, caretPadding: 12,
           callbacks: {
             /* The series carries its own formatter, so the box shows a figure
                the same way the card above it does - "$4,369.20", not 4369.2. */
             label: function (item) {
               var fmt = (item.dataset || {}).plFmt;
               var v = item.parsed.y;
-              return " " + item.dataset.label + ": " +
+              return item.dataset.label + "  " +
                      (fmt ? fmtMetric(v, fmt) : exact(v, 2));
+            },
+            /* Square, filled, no second colour round the edge. */
+            labelColor: function (item) {
+              var c = item.dataset.borderColor;
+              return { backgroundColor: c, borderColor: c, borderWidth: 0, borderRadius: 2 };
             }
           }
         }
@@ -300,7 +346,18 @@
            range drew ninety of them and the chart read as a grid with a
            line somewhere in it. The horizontal ones stay - those are what
            you actually measure a value against. */
-        x: { grid: { display: false }, ticks: { color: TICK, font: { size: 11 } } },
+        /* No vertical gridlines, and the dates BREATHE. One label per day ran
+           them together into an unreadable band and tilted them on their
+           side; Search Console prints a handful of upright dates across the
+           axis and lets the tooltip name the exact day. */
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: TICK, font: { size: 11 },
+            autoSkip: true, maxTicksLimit: 8, maxRotation: 0, minRotation: 0,
+            padding: 6
+          }
+        },
         y: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 11 } }, beginAtZero: true }
       }
     }, extra || {});
@@ -1086,6 +1143,15 @@
      axis it is closest in size to, and opens the right-hand axis if it is
      far from both. Twenty-to-one is the threshold - beyond that the smaller
      line is visually flat. */
+  /* "Clicks, Impressions and Average CTR" - not "Clicks and Impressions and
+     Average CTR", which is what joining on " and " gives you once a third
+     metric goes on the chart, and four can. */
+  function listOf(items) {
+    if (!items || !items.length) return "";
+    if (items.length === 1) return items[0];
+    return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
+  }
+
   function axesFor(sel, series) {
     function topOf(col) {
       var a = series.cols[col] || [], m = 0;
@@ -1129,7 +1195,7 @@
     var titles = sel.map(function (c) { var k = cardFor(c); return k.chartLabel || k.label; });
     var id = "chart-pick-" + view;
     host.innerHTML = '<div class="pl-panel"><div class="pl-panel-head"><h3>' +
-      esc(titles.join(" and ")) + '</h3>' +
+      esc(listOf(titles)) + '</h3>' +
       '<span class="pl-dim" style="font-size:0.78rem">' + series.labels.length + ' days</span></div>' +
       '<div class="pl-chart-wrap"><canvas id="' + id + '"></canvas></div></div>';
 
@@ -1195,10 +1261,15 @@
     var col = btn.getAttribute("data-col");
     var sel = (picked[view] || []).slice();
     var at = sel.indexOf(col);
+    /* NOTHING IS DESELECTED BEHIND YOUR BACK. Rudy, 2026-12-23: this used to
+       drop the oldest to make room, so picking a fifth metric quietly took
+       one off the chart. Search Console does not do that - at the limit the
+       remaining boxes simply stop accepting a tick until you clear one, and
+       the card says so by dimming. The last one on cannot be cleared either;
+       an empty chart is not a state worth being able to reach. */
     if (at !== -1) { if (sel.length > 1) sel.splice(at, 1); }
     else if (sel.length < MAX_PICKS) sel.push(col);
-    /* Full: the oldest drops off, so a click always does something. */
-    else sel = sel.slice(1).concat([col]);
+    else return;
     picked[view] = sel;
     renderChannel(view);
   });
@@ -1534,13 +1605,19 @@
       /* window comes from gsc_period_start/end, not period_start/end */
       window: ["gsc_period_start", "gsc_period_end"],
       kpis: [
+        /* SEARCH CONSOLE'S OWN FOUR COLOURS: clicks blue, impressions purple,
+           CTR green, position amber. Clicks and impressions were blue and a
+           darker blue, which on the chart were two blue lines you had to
+           compare against the key to tell apart. The AI section repeats the
+           three roles, so AI clicks is blue too - and two blue lines at once
+           still get the dashed treatment that separates them. */
         { col: "gsc_total_clicks",      label: "Clicks",            fmt: "int",      tone: "blue" },
-        { col: "gsc_total_impressions", label: "Impressions",       fmt: "int",      tone: "deep" },
+        { col: "gsc_total_impressions", label: "Impressions",       fmt: "int",      tone: "purple" },
         { col: "gsc_average_ctr",       label: "Average CTR",       fmt: "percent",  tone: "green" },
-        { col: "gsc_average_position",  label: "Average position",  fmt: "position", tone: "grey" },
-        { col: "gsc_generative_ai_clicks",      label: "Clicks",      fmt: "int",     tone: "blue",  chartLabel: "AI clicks" },
-        { col: "gsc_generative_ai_impressions", label: "Impressions", fmt: "int",     tone: "deep",  chartLabel: "AI impressions" },
-        { col: "gsc_generative_ai_ctr",         label: "CTR",         fmt: "percent", tone: "green", chartLabel: "AI CTR" }
+        { col: "gsc_average_position",  label: "Average position",  fmt: "position", tone: "amber" },
+        { col: "gsc_generative_ai_clicks",      label: "Clicks",      fmt: "int",     tone: "blue",   chartLabel: "AI clicks" },
+        { col: "gsc_generative_ai_impressions", label: "Impressions", fmt: "int",     tone: "purple", chartLabel: "AI impressions" },
+        { col: "gsc_generative_ai_ctr",         label: "CTR",         fmt: "percent", tone: "green",  chartLabel: "AI CTR" }
       ],
       /* TWO SECTIONS ON ONE PAGE, Rudy 2026-12-23: the blue links first, then
          the AI answers. They are the same site measured on two different
@@ -2249,11 +2326,20 @@
   /* ---------------- sections / sidebar ---------------- */
   function hasSection(section) {
     if (!section || section === "overview") return true;
-    /* Data we hold beats the stored list. When the collectors start returning
-       a new channel on Friday it appears on its own, with nobody editing a
-       client row — and nothing we have numbers for can stay invisible. */
-    if (channelsWithData[section]) return true;
-    return ctx && ctx.sections && ctx.sections.indexOf(section) !== -1;
+    /* DATA DECIDES, and only data. Rudy, 2026-12-23: a section with nothing
+       behind it should not be in the menu for any client.
+
+       This used to fall back to the client's stored plan, so a channel that
+       was sold but never collected - Business Profile on every client, social
+       on most - put a permanently empty page in the menu. A client clicking
+       it learned nothing except that we have nothing.
+
+       It still works the other way round: a channel we hold numbers for
+       appears on its own the day the collector first returns it, with nobody
+       editing a client row. channelsWithData is built from every stored row
+       rather than the chosen period, so a page does not come and go as the
+       date picker moves. */
+    return !!channelsWithData[section];
   }
   function applySections() {
     qsa(".pl-nav-item[data-section]").forEach(function (b) {

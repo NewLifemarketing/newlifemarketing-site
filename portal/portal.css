@@ -465,6 +465,31 @@ a:hover { color: var(--blue-hot); }
 .pl-crow:last-child { border-bottom: 0; padding-bottom: 0; }
 .pl-crow:first-child { padding-top: 0; }
 .pl-crow-main { min-width: 260px; flex: 1; }
+
+/* THE CLIENT'S LOGO, so the list is scannable by sight rather than by
+   reading ten names. Fixed box with the logo contained inside it: these
+   files are the marketing site's logo-wall art and their shapes vary from
+   a tall badge to a long wordmark, so anything that stretched them to fill
+   would distort half of them. */
+.pl-crow-logo {
+  /* WIDER THAN IT IS TALL, because most of these are wordmarks. In a square
+     box a long wordmark contains down to a few illegible pixels of height
+     while the space either side of it goes unused - Barrie Insulation and
+     Chicken on the Run were unreadable at 56 wide. */
+  flex: 0 0 auto; width: 92px; height: 58px; border-radius: 10px;
+  border: 1px solid var(--line); background: #FFFFFF;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 7px 9px;
+}
+.pl-crow-logo img {
+  max-width: 100%; max-height: 100%;
+  width: auto; height: auto; object-fit: contain; display: block;
+}
+/* No logo on file: initials, so the row keeps its shape. */
+.pl-crow-logo.is-mono {
+  background: var(--surface-2); color: var(--dim);
+  font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; padding: 0;
+}
 .pl-crow-name { font-weight: 700; font-size: 1.02rem; letter-spacing: -0.012em; color: var(--white); }
 .pl-crow-meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.2rem; }
 .pl-crow-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
@@ -775,6 +800,33 @@ button.pl-kpi:focus-visible { outline: 2px solid var(--blue); outline-offset: 2p
    account, not a line that moves. */
 button.pl-kpi.noplot { cursor: default; }
 
+/* THE TICK BOX, which is what Search Console puts on its metric cards. Empty
+   and outlined when the metric is off, filled in the metric's own colour with
+   a white check when it is on - so the card is its own legend entry and the
+   chart needs no separate key. */
+button.pl-kpi { padding-right: 2.5rem; }
+.k-check {
+  position: absolute; top: 0.85rem; right: 0.85rem;
+  width: 17px; height: 17px; border-radius: 4px;
+  border: 1.5px solid var(--line); background: #FFFFFF;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+button.pl-kpi.on .k-check {
+  background: currentColor; border-color: currentColor;
+}
+/* The check itself, drawn rather than typed so it needs no font or glyph. */
+button.pl-kpi.on .k-check::after {
+  content: ""; position: absolute; left: 5px; top: 1.5px;
+  width: 4px; height: 9px; border: solid #FFFFFF;
+  border-width: 0 2px 2px 0; transform: rotate(43deg);
+}
+button.pl-kpi:hover:not(.noplot):not(.on) .k-check { border-color: var(--blue); }
+
+/* FOUR ARE ALREADY ON. The card dims and stops responding rather than
+   swapping one out behind your back; clear one and it comes back. */
+button.pl-kpi.full { opacity: 0.45; cursor: default; }
+button.pl-kpi.full:hover { border-color: var(--line); }
+
 button.pl-kpi::before {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
   background: transparent; transition: background 0.12s ease;
@@ -793,12 +845,16 @@ button.pl-kpi::before {
    background - the names were kept from the original dark theme when the
    values flipped, so --ink as a text colour paints near-white on white. */
 button.pl-kpi.on {
-  border-color: currentColor;
-  box-shadow: 0 0 0 1px currentColor inset, var(--shadow-md);
+  /* NO OUTLINE WHEN SELECTED - the fill alone says it, and the tick says it
+     again. Rudy, 2026-12-23. The border is reserved for HOVER, so the card
+     has one thing to show for "you are pointing at me" and a different thing
+     for "I am on the chart"; a ring doing both meant neither read clearly. */
+  box-shadow: none;
 }
 button.pl-kpi.on .k-label { color: currentColor; opacity: 0.95; }
 button.pl-kpi.on .k-value { color: var(--white); }
-button.pl-kpi.on::before { background: currentColor; }
+/* The 3px rule along the top edge went the same way as the outline: the
+   fill and the tick already carry the metric's colour. */
 
 button.pl-kpi.on.c-red   { color: var(--red);      background: rgba(201, 58, 58, 0.07); }
 button.pl-kpi.on.c-blue  { color: var(--blue);     background: rgba(21, 115, 214, 0.08); }
