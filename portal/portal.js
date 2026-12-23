@@ -1268,7 +1268,13 @@
     }
     var trend = diff > 0 ? "up" : "down";
     var good = WEEKLY_LOWER_IS_BETTER.test(k.label) ? diff < 0 : diff > 0;
-    return { dir: good ? "up" : "down", trend: trend, text: text + " vs last week" };
+    /* "vs prev", not "vs last week". This was written when a week was the
+       only period there was, and it is now simply false: pick October and
+       every badge on the page compares it with September while calling it
+       last week. The dates being compared are spelled out in full on the
+       reporting-period line above the cards, so the badge only has to say
+       which direction it means. Same wording as the Overview cards. */
+    return { dir: good ? "up" : "down", trend: trend, text: text + " vs prev" };
   }
 
   /* "service" unless the client row says otherwise, so a client whose row
@@ -1903,8 +1909,34 @@
      link to one channel can be sent to them directly. */
   var hashLock = false;
   function viewFromHash() {
-    var h = (location.hash || "").replace(/^#/, "");
+    var h = (location.hash || "").replace(/^#/, "").split("|")[0];
     return VIEWS[h] ? h : "";
+  }
+
+  /* THE HASH CARRIES THE DATES AS WELL AS THE VIEW: #meta|2026-11-01..2026-11-30.
+
+     Switching pages in the sidebar never reloaded anything, so the chosen
+     period already survived that. What did not survive was a RELOAD - a
+     refresh, the back button, or the NewLife logo in the corner, which is an
+     ordinary link back to this page. The view came back, because the view was
+     in the hash; the period did not, so it dropped to Last 30 days and the
+     portal looked like it had forgotten. Putting both in the hash makes them
+     behave the same, and a link sent to a client now lands on the figures
+     that were meant, not on whatever thirty days end today. */
+  function periodFromHash() {
+    var m = (location.hash || "").match(/\|(\d{4}-\d\d-\d\d)\.\.(\d{4}-\d\d-\d\d)$/);
+    return m ? { start: m[1], end: m[2] } : null;
+  }
+  function writeHash() {
+    if (!currentView) return;
+    var h = "#" + currentView +
+      ((current && current.start && current.end) ? "|" + current.start + ".." + current.end : "");
+    hashLock = true;
+    try {
+      if (history && history.replaceState) history.replaceState(null, "", h);
+      else location.hash = h;
+    } catch (e) { location.hash = h; }
+    hashLock = false;
   }
   function showView(view, fromHash) {
     if (!VIEWS[view]) view = "overview";
@@ -1912,14 +1944,7 @@
        that channel's view by typing or keeping its hash. */
     if (VIEWS[view].section && !hasSection(VIEWS[view].section)) view = "overview";
     currentView = view;
-    if (!fromHash) {
-      hashLock = true;
-      try {
-        if (history && history.replaceState) history.replaceState(null, "", "#" + view);
-        else location.hash = view;
-      } catch (e) { location.hash = view; }
-      hashLock = false;
-    }
+    if (!fromHash) writeHash();
     qsa(".pl-nav-item[data-view]").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-view") === view);
     });
@@ -2011,6 +2036,8 @@
   function loadPeriod(p) {
     current = p;
     drSetApplied(p);
+    /* Record it straight away, so a refresh at any moment comes back here. */
+    writeHash();
     reports = {};
     prevReports = {};
     prevComparable = false;
@@ -2472,16 +2499,38 @@
       applySections();
       return loadPeriods();
     }).then(function (list) {
+      /* Read the hash BEFORE showView, which rewrites it. At this point
+         `current` is still null, so letting it write first would strip the
+         dates out of the address and then read the address back empty. */
+      var want = periodFromHash();
       showView(start);
+      var first = null;
+
+      /* Dates in the hash win: the client got here from a link, a bookmark or
+         a refresh, and those dates are the whole point of the address. Match
+         a preset where one has the same span so it keeps its name, and
+         otherwise rebuild it as a custom range rather than dropping the
+         request on the floor. Dates we hold nothing for are ignored, which
+         also covers a hash that was typed or truncated. */
+      if (want) {
+        for (var w = 0; w < list.length; w++) {
+          if (list[w].start === want.start && list[w].end === want.end) { first = list[w]; break; }
+        }
+        if (!first && want.start <= want.end && daysIn(want.start, want.end).length) {
+          first = rangePeriod("Custom", want.start, want.end);
+        }
+      }
+
       /* Ads Manager opens on Last 30 days and so does this. The first entry
          in the list is "Yesterday", which is a true period but a poor first
          impression: one day of figures, every delta against the day before.
          Fall back down the list if a client does not have 30 days yet. */
-      var first = null;
-      ["last_30d", "last_14d", "last_7d", "maximum"].forEach(function (k) {
-        if (first) return;
-        for (var i = 0; i < list.length; i++) if (list[i].key === k) { first = list[i]; break; }
-      });
+      if (!first) {
+        ["last_30d", "last_14d", "last_7d", "maximum"].forEach(function (k) {
+          if (first) return;
+          for (var i = 0; i < list.length; i++) if (list[i].key === k) { first = list[i]; break; }
+        });
+      }
       return loadPeriod(first || list[0] || null);
     });
   });
