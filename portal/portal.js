@@ -567,12 +567,18 @@
     var upd = row.report_date
       ? ' <span class="pl-dim">· Report produced ' + esc(fmtDate(row.report_date)) + "</span>"
       : (row.refreshed_at ? ' <span class="pl-dim">· Last updated ' + esc(fmtUpdated(row.refreshed_at)) + "</span>" : "");
-    /* Search Console does not finalise a day for about three days, so its
-       window is shifted back. Labelling it with the report week would quietly
-       overstate how recent the figures are. */
-    var note = row.platform === "seo"
-      ? '<br><span class="pl-dim" style="font-size:0.82rem">Search Console finalises data about three days late, ' +
-        "so this window sits slightly behind the other channels.</span>"
+    /* Search Console does not finalise a day for about three days. The figures
+       are now collected for the day they are filed under, so most of the time
+       this window IS the report period and there is nothing to explain. It
+       falls short only at the front of the newest week, where the last day or
+       two has not been finalised yet — and then the client is told, rather than
+       being shown a short week's clicks under a full week's heading. */
+    var short = row.platform === "seo" && row.row_period_end &&
+                row.period_end && row.period_end < row.row_period_end;
+    var note = short
+      ? '<br><span class="pl-dim" style="font-size:0.82rem">Search Console data through ' +
+        esc(fmtDate(row.period_end)) + " so far. The rest of this period is " +
+        "pending and appears here once Google finalises it.</span>"
       : "";
     el.innerHTML = '<p class="pl-muted" style="margin:0 0 1.25rem">Reporting period: <strong>' +
       esc(fmtRange(row.period_start, row.period_end)) + "</strong> " + tag + upd + note + "</p>";
@@ -593,10 +599,10 @@
       '<div style="font-size:2rem;line-height:1;margin-bottom:0.75rem">📊</div>' +
       "<h3 style=\"margin:0 0 0.4rem\">" + (reason
         ? "No " + esc(label) + " figures for this week"
-        : "Your first " + esc(label) + " report is being prepared") + "</h3>" +
+        : esc(label) + " data pending") + "</h3>" +
       '<p class="pl-muted" style="margin:0;font-size:0.9rem">' + (reason
         ? "Everything else on this report is unaffected."
-        : "As soon as we publish a report for this period it will appear here automatically.") +
+        : "These figures are not in yet. They appear here as soon as they arrive.") +
       "</p>" + why + "</div>";
   }
 
@@ -796,7 +802,7 @@
           var why = weeklyFailureReason(weeklyRowForNotes, c.platform);
           return '<div class="pl-panel pl-chan pl-chan-empty"><div class="pl-panel-head"><h3>' + esc(c.label) + "</h3></div>" +
             '<p class="pl-muted" style="margin:0;font-size:0.9rem">' +
-            (why ? "Nothing for this week — " + esc(why) : "Report being prepared for this period.") +
+            (why ? "Nothing for this week — " + esc(why) : "Data pending.") +
             "</p></div>";
         }
         var s = (r.payload && r.payload.summary) || {};
@@ -1040,10 +1046,15 @@
          omitted entirely rather than rendered as 0, and a channel whose
          metrics are all null is treated as having no report at all, with the
          reason taken from `sources_failed`.
-       * SEO COVERS A DIFFERENT WEEK. Search Console finalises a day about
-         three days late, so its window is shifted back and recorded in
-         gsc_period_start / gsc_period_end. The SEO panel is labelled with
-         those, never with the row's period_start/period_end. */
+       * SEO IS LABELLED WITH THE DAYS IT ACTUALLY COVERS, read from
+         gsc_period_start / gsc_period_end, never from the row's
+         period_start/period_end. Until 2026-12-23 the collector shifted its
+         window three days back, so those were a different week entirely.
+         They now agree, except at the front of the newest week where Google
+         has not finalised the last day or two — so the columns are still the
+         truth about the figures beside them and are still what the panel is
+         labelled with. Rows written before that date keep the old shift and
+         go on describing themselves correctly. */
 
   var metricWeeks = [];   /* full rows, newest first */
 
@@ -1976,6 +1987,13 @@
               platform: platform,
               period_start: row[win[0]] || row.period_start,
               period_end: row[win[1]] || row.period_end,
+              /* The period the ROW claims, kept beside the one this channel's
+                 figures actually cover. They match now that Search Console is
+                 collected for the day it is filed under; they differ only when
+                 the newest day or two is not finalised yet, and the note under
+                 the panel appears exactly then. */
+              row_period_start: row.period_start,
+              row_period_end: row.period_end,
               payload: payload, is_sample: false,
               report_date: row.report_date,
               refreshed_at: null
