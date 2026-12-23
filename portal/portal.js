@@ -241,10 +241,60 @@
   var LEGEND = cssVar("--muted", "#4A5468");
   var SURFACE = cssVar("--surface", "#FFFFFF");
 
+  /* THE VERTICAL LINE UNDER THE POINTER, the way Search Console draws it.
+     Chart.js has no crosshair of its own, so this is a plugin: when a tooltip
+     is up it paints one line down the full height of the plot at the hovered
+     day, behind the data rather than over it. */
+  var CROSSHAIR = {
+    id: "crosshair",
+    beforeDatasetsDraw: function (chart) {
+      var tt = chart.tooltip;
+      if (!tt || !tt.getActiveElements || !tt.getActiveElements().length) return;
+      var x = tt.getActiveElements()[0].element.x;
+      var area = chart.chartArea;
+      var g = chart.ctx;
+      g.save();
+      g.beginPath();
+      g.moveTo(x, area.top);
+      g.lineTo(x, area.bottom);
+      g.lineWidth = 1;
+      g.strokeStyle = GRID;
+      g.stroke();
+      g.restore();
+    }
+  };
+
   function baseOpts(extra) {
     return Object.assign({
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } } },
+      /* ANYWHERE ALONG THE DAY, not only on the line itself. "index" picks the
+         nearest day by x and intersect:false means the pointer does not have
+         to find a two-pixel point to do it, so one box lists every metric for
+         that day at once - which is the whole use of putting two of them on
+         one chart. */
+      interaction: { mode: "index", intersect: false, axis: "x" },
+      hover: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } },
+        tooltip: {
+          mode: "index", intersect: false,
+          backgroundColor: "#FFFFFF",
+          titleColor: "#0A0E17", bodyColor: "#0A0E17",
+          borderColor: "rgba(10,14,23,0.14)", borderWidth: 1,
+          padding: 10, cornerRadius: 8, displayColors: true, boxWidth: 8, boxHeight: 8,
+          titleFont: { size: 12, weight: "600" }, bodyFont: { size: 12 },
+          callbacks: {
+            /* The series carries its own formatter, so the box shows a figure
+               the same way the card above it does - "$4,369.20", not 4369.2. */
+            label: function (item) {
+              var fmt = (item.dataset || {}).plFmt;
+              var v = item.parsed.y;
+              return " " + item.dataset.label + ": " +
+                     (fmt ? fmtMetric(v, fmt) : exact(v, 2));
+            }
+          }
+        }
+      },
       scales: {
         /* No vertical gridlines. They were one line per day, so a 90-day
            range drew ninety of them and the chart read as a grid with a
@@ -299,7 +349,7 @@
         }
         return { data: ds.data || [], label: ds.label || "", borderColor: col,
                  backgroundColor: ds.fill ? hexToRgba(col, 0.14) : undefined,
-                 fill: !!ds.fill, tension: 0.35, borderWidth: 2 };
+                 fill: !!ds.fill, tension: 0, borderWidth: 2 };
       });
       /* Reports routinely plot spend (thousands) against conversions (tens) on the
          same chart. On one shared axis the small series is flattened onto the
@@ -337,7 +387,8 @@
          charts; dropping our reference without destroying leaks the old one
          (and its resize/animation listeners) for the life of the session. */
       if (charts[id]) { try { charts[id].destroy(); } catch (e) {} }
-      charts[id] = new Chart(el, { type: type, data: { labels: spec.labels || [], datasets: datasets }, options: opts });
+      charts[id] = new Chart(el, { type: type, data: { labels: spec.labels || [], datasets: datasets },
+                                   options: opts, plugins: type === "doughnut" ? [] : [CROSSHAIR] });
     });
   }
   function hexToRgba(hex, a) {
@@ -1103,7 +1154,12 @@
         data: series.cols[col] || [],
         borderColor: tone, backgroundColor: hexToRgba(tone, 0.14),
         borderDash: clash ? [5, 4] : undefined,
-        fill: i === 0 && sel.length === 1, tension: 0.35, borderWidth: 2,
+        /* STRAIGHT, not curved. Rudy, 2026-12-23: Search Console draws it
+           this way and it is the honest shape - a spline between two daily
+           points invents values on the days in between and can bulge above
+           a peak that never happened. */
+        fill: i === 0 && sel.length === 1, tension: 0, borderWidth: 2,
+        plFmt: cardFor(col).fmt,
         yAxisID: axes[i], pointRadius: 0, pointHitRadius: 8
       };
     });
@@ -1120,7 +1176,8 @@
       };
     }
     try {
-      charts[view] = new Chart(el.getContext("2d"), { type: "line", data: { labels: series.labels, datasets: datasets }, options: opts });
+      charts[view] = new Chart(el.getContext("2d"), { type: "line",
+        data: { labels: series.labels, datasets: datasets }, options: opts, plugins: [CROSSHAIR] });
     } catch (e) {}
   }
 
@@ -1704,8 +1761,12 @@
     var tables = [{
       title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
+      /* chartLabel, not label. On a channel split into sections the card says
+         "Clicks" under a heading that supplies the rest, but this table has no
+         headings - it listed Clicks and Impressions twice over with nothing to
+         tell the Google rows from the AI ones. */
       rows: present.map(function (k) {
-        return { m: k.label + (k.snapshot ? " (as at capture)" : ""),
+        return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
                  v: fmtMetric(colNum(row, k.col), k.fmt) };
       })
     }];
