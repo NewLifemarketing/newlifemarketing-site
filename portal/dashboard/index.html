@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,700;1,700;1,800;1,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/portal.css?v=20261223b">
+<link rel="stylesheet" href="/portal/portal.css?v=20261223c">
 <style id="pl-guard">html:not(.pl-authed) #pl-app{display:none}</style>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg"><link rel="icon" type="image/png" href="/assets/brand/favicon.png"><link rel="apple-touch-icon" href="/assets/brand/favicon.png"></head>
 <body>
@@ -86,12 +86,20 @@
       <button class="pl-menu-btn" data-open-nav aria-label="Open menu">☰</button>
       <h1 id="pl-view-title">Overview</h1>
       <div class="pl-period-picker" id="pl-period-wrap" hidden>
-        <button class="pl-wk-arrow" id="pl-period-prev" type="button" aria-label="Earlier week">&lsaquo;</button>
+        <button class="pl-wk-arrow" id="pl-period-prev" type="button" aria-label="Earlier period">&lsaquo;</button>
         <label class="pl-period-field">
-          <span class="pl-period-cap">Week</span>
-          <select class="pl-daterange" id="pl-period" aria-label="Choose a reporting week"></select>
+          <span class="pl-period-cap">Period</span>
+          <select class="pl-daterange" id="pl-period" aria-label="Choose a reporting period"></select>
         </label>
-        <button class="pl-wk-arrow" id="pl-period-next" type="button" aria-label="Later week">&rsaquo;</button>
+        <button class="pl-wk-arrow" id="pl-period-next" type="button" aria-label="Later period">&rsaquo;</button>
+        <!-- Shown only when "Custom range…" is chosen. Two plain date boxes
+             rather than a drawn calendar: the browser already has one, it is
+             the one the client knows, and on a phone it is the native wheel. -->
+        <div class="pl-period-custom" id="pl-period-custom" hidden>
+          <label><span>From</span><input type="date" id="pl-period-from"></label>
+          <label><span>To</span><input type="date" id="pl-period-to"></label>
+          <button class="pl-btn small" type="button" id="pl-period-apply">Apply</button>
+        </div>
       </div>
     </div>
 
@@ -263,9 +271,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/portal/config.js?v=20261223b"></script>
-<script src="/portal/auth.js?v=20261223b"></script>
+<script src="/portal/config.js?v=20261223c"></script>
+<script src="/portal/auth.js?v=20261223c"></script>
 <script src="/portal/vendor/chart.umd.js?v=855c5ce8"></script>
-<script src="/portal/portal.js?v=20261223b"></script>
+<script src="/portal/portal.js?v=20261223c"></script>
 </body>
 </html>

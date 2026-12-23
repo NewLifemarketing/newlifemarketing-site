@@ -232,7 +232,7 @@
         setInitials(session.user.email || "");
 
         sb.from("profiles")
-          .select("client_id, full_name, role, clients(name, business_name, sections)")
+          .select("client_id, full_name, role, clients(name, business_name, sections, business_type)")
           .eq("id", session.user.id)
           .single()
           .then(function (r) {
@@ -275,7 +275,15 @@
                 client: asClient ? (clientRow || null) : (p && p.clients ? p.clients : null),
                 sections: asClient
                   ? ((clientRow && clientRow.sections) || [])
-                  : ((p && p.clients && p.clients.sections) ? p.clients.sections : [])
+                  : ((p && p.clients && p.clients.sections) ? p.clients.sections : []),
+                /* Which of the two dashboards this client gets: "ecommerce"
+                   leads on purchase value and ROAS, "service" on leads and
+                   cost per lead. Defaulting to "service" matters - a client
+                   whose row predates the column must not be shown a revenue
+                   headline built from columns that are null for them. */
+                businessType: (asClient
+                  ? (clientRow && clientRow.business_type)
+                  : (p && p.clients && p.clients.business_type)) || "service"
               };
               document.dispatchEvent(new CustomEvent("portal:ready", { detail: window.PORTAL_CTX }));
 
@@ -293,7 +301,7 @@
             if (asClient) {
               /* Pull the impersonated client's own row so sections and name are
                  theirs, not the admin's. */
-              sb.from("clients").select("id, name, business_name, sections")
+              sb.from("clients").select("id, name, business_name, sections, business_type")
                 .eq("id", asClient).single()
                 .then(function (cr) { publish(cr.data || null); });
             } else {
