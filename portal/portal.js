@@ -83,13 +83,23 @@
     } catch (e) { return ""; }
   }
   function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
-  function compact(n) {
+  /* compact() and money() lived here. They abbreviated a number to "4.4K" or
+     "248K", which reads well and is not what a client needs from a figure
+     they are checking against their own statement: it rounds. Everything is
+     written out in full now - see exact() below. */
+
+  /* EXACT, WITH THE DECIMALS SHOWN, trailing zeros included. Rudy asked for
+     this on 2026-12-23 and it was more than a cosmetic point: money ran
+     through compact(), which does not merely hide ".00" - it ROUNDS. DMT's
+     Google spend of $577.68 was printed as "$578" and Elite Cards' $4,418.63
+     as "$4.4K". Those are the figures a client checks against their own card
+     statement, so they have to be the real ones, to the cent, every time. */
+  function exact(n, dp) {
     n = num(n);
-    if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace(/\.0$/, "") + "M";
-    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K";
-    return String(Math.round(n));
+    return n.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
-  function money(n) { return "$" + compact(n); }
+  function moneyExact(n) { return "$" + exact(n, 2); }
+  function countExact(n) { return exact(Math.round(num(n)), 0); }
   function arrow(dir) { return dir === "up" ? "▲ " : dir === "down" ? "▼ " : ""; }
   /* Payloads are written by hand, so delta text often already carries its own
      arrow. Strip a leading one rather than rendering "▲ ▲ 3.1".
@@ -138,9 +148,58 @@
      back does not forget what the client was looking at. */
   var picked = {};
 
-  function kpiCardHtml(k, sel) {
+  /* A METRIC'S COLOUR IS ITS OWN, not the slot it happens to occupy. Rudy,
+     2026-12-23: spend is always red, what the spend bought is always blue,
+     and what each one cost is always green. Pick spend second and it is
+     still red, so the colour means something across pages and periods
+     rather than only within one chart.
+
+     The three roles are exactly the headline trio, in order: money out,
+     money or leads in, and the ratio between them. That holds for both
+     dashboards - ecommerce reads spend / purchase value / ROAS and leads
+     reads spend / leads / cost per lead - which is why this can key off
+     position in `cards` instead of a hand-written list of column names that
+     would need editing every time a metric is added.
+
+     Everything outside the trio gets a tone of its own so two of them can
+     still be told apart on one chart; they just do not carry a fixed
+     meaning, because they do not have one. */
+  var TONES = {
+    red:    cssVar("--red", "#C93A3A"),
+    blue:   cssVar("--blue", "#1573D6"),
+    green:  cssVar("--green", "#147A4D"),
+    deep:   cssVar("--blue-hot", "#0D57A8"),
+    grey:   cssVar("--dim", "#858FA0"),
+    /* Two more, for the third and fourth metric on a chart. Not in the
+       palette file because nothing else uses them; they only have to be
+       told apart from the five above and from each other. */
+    amber:  "#B8761A",
+    purple: "#6B4FA8"
+  };
+  var TRIO_TONES = ["red", "blue", "green"];
+  /* What a metric with no tone of its own gets, by position in the selection. */
+  var SPARE_TONES = ["deep", "grey", "amber", "purple"];
+
+  /* FOUR METRICS AT ONCE, Rudy 2026-12-23, because that is what Google Ads
+     Manager allows and this picker is modelled on it. Two was arbitrary. */
+  var MAX_PICKS = 4;
+
+  /* A metric may name its own tone. The ad channels do not - theirs comes
+     from the trio, because "spend" means the same thing on every one of them -
+     but Search Console has no spend, so red would be claiming a meaning that
+     is not there. Clicks read blue, impressions deep, rates green, on both
+     surfaces, so the Google block and the AI block can be read against each
+     other at a glance. */
+  function toneFor(col, trioCols, slot, toneMap) {
+    if (toneMap && toneMap[col]) return toneMap[col];
+    var at = trioCols.indexOf(col);
+    if (at !== -1 && at < 3) return TRIO_TONES[at];
+    return SPARE_TONES[slot] || "deep";
+  }
+
+  function kpiCardHtml(k, sel, trioCols, toneMap) {
     var at = sel.indexOf(k.col);
-    var on = at !== -1 ? " on s" + at : "";
+    var on = at !== -1 ? " on c-" + toneFor(k.col, trioCols, at, toneMap) : "";
     var plot = k.plottable ? "" : " noplot";
     return '<button type="button" class="pl-kpi' + on + plot + '"' +
            (k.plottable ? ' data-col="' + esc(k.col) + '"' : " disabled") +
@@ -149,11 +208,11 @@
            '<div class="k-value">' + esc(k.value) + '</div></button>';
   }
 
-  function renderKpiCards(host, kpis, sel) {
+  function renderKpiCards(host, kpis, sel, trioCols, toneMap) {
     if (!host) return;
     if (!kpis || !kpis.length) { host.innerHTML = ""; host.hidden = true; return; }
     host.hidden = false;
-    host.innerHTML = kpis.map(function (k) { return kpiCardHtml(k, sel); }).join("");
+    host.innerHTML = kpis.map(function (k) { return kpiCardHtml(k, sel, trioCols, toneMap); }).join("");
   }
 
   /* Per-view render caps. A deep channel report legitimately carries several
@@ -182,12 +241,66 @@
   var LEGEND = cssVar("--muted", "#4A5468");
   var SURFACE = cssVar("--surface", "#FFFFFF");
 
+  /* THE VERTICAL LINE UNDER THE POINTER, the way Search Console draws it.
+     Chart.js has no crosshair of its own, so this is a plugin: when a tooltip
+     is up it paints one line down the full height of the plot at the hovered
+     day, behind the data rather than over it. */
+  var CROSSHAIR = {
+    id: "crosshair",
+    beforeDatasetsDraw: function (chart) {
+      var tt = chart.tooltip;
+      if (!tt || !tt.getActiveElements || !tt.getActiveElements().length) return;
+      var x = tt.getActiveElements()[0].element.x;
+      var area = chart.chartArea;
+      var g = chart.ctx;
+      g.save();
+      g.beginPath();
+      g.moveTo(x, area.top);
+      g.lineTo(x, area.bottom);
+      g.lineWidth = 1;
+      g.strokeStyle = GRID;
+      g.stroke();
+      g.restore();
+    }
+  };
+
   function baseOpts(extra) {
     return Object.assign({
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } } },
+      /* ANYWHERE ALONG THE DAY, not only on the line itself. "index" picks the
+         nearest day by x and intersect:false means the pointer does not have
+         to find a two-pixel point to do it, so one box lists every metric for
+         that day at once - which is the whole use of putting two of them on
+         one chart. */
+      interaction: { mode: "index", intersect: false, axis: "x" },
+      hover: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { color: LEGEND, boxWidth: 12, font: { size: 11 } } },
+        tooltip: {
+          mode: "index", intersect: false,
+          backgroundColor: "#FFFFFF",
+          titleColor: "#0A0E17", bodyColor: "#0A0E17",
+          borderColor: "rgba(10,14,23,0.14)", borderWidth: 1,
+          padding: 10, cornerRadius: 8, displayColors: true, boxWidth: 8, boxHeight: 8,
+          titleFont: { size: 12, weight: "600" }, bodyFont: { size: 12 },
+          callbacks: {
+            /* The series carries its own formatter, so the box shows a figure
+               the same way the card above it does - "$4,369.20", not 4369.2. */
+            label: function (item) {
+              var fmt = (item.dataset || {}).plFmt;
+              var v = item.parsed.y;
+              return " " + item.dataset.label + ": " +
+                     (fmt ? fmtMetric(v, fmt) : exact(v, 2));
+            }
+          }
+        }
+      },
       scales: {
-        x: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 11 } } },
+        /* No vertical gridlines. They were one line per day, so a 90-day
+           range drew ninety of them and the chart read as a grid with a
+           line somewhere in it. The horizontal ones stay - those are what
+           you actually measure a value against. */
+        x: { grid: { display: false }, ticks: { color: TICK, font: { size: 11 } } },
         y: { grid: { color: GRID }, ticks: { color: TICK, font: { size: 11 } }, beginAtZero: true }
       }
     }, extra || {});
@@ -236,7 +349,7 @@
         }
         return { data: ds.data || [], label: ds.label || "", borderColor: col,
                  backgroundColor: ds.fill ? hexToRgba(col, 0.14) : undefined,
-                 fill: !!ds.fill, tension: 0.35, borderWidth: 2 };
+                 fill: !!ds.fill, tension: 0, borderWidth: 2 };
       });
       /* Reports routinely plot spend (thousands) against conversions (tens) on the
          same chart. On one shared axis the small series is flattened onto the
@@ -274,7 +387,8 @@
          charts; dropping our reference without destroying leaks the old one
          (and its resize/animation listeners) for the life of the session. */
       if (charts[id]) { try { charts[id].destroy(); } catch (e) {} }
-      charts[id] = new Chart(el, { type: type, data: { labels: spec.labels || [], datasets: datasets }, options: opts });
+      charts[id] = new Chart(el, { type: type, data: { labels: spec.labels || [], datasets: datasets },
+                                   options: opts, plugins: type === "doughnut" ? [] : [CROSSHAIR] });
     });
   }
   function hexToRgba(hex, a) {
@@ -304,14 +418,19 @@
   function fmtMetric(v, format) {
     if (v === null || v === undefined || !isFinite(v)) return "—";
     switch (format) {
-      case "money":   return money(v);
-      case "money2":  return "$" + v.toFixed(2);
-      case "int":     return compact(Math.round(v));
-      case "decimal": return (Math.round(v * 10) / 10).toLocaleString();
-      case "percent": return (Math.round(v * 10) / 10) + "%";
-      case "x":       return (Math.round(v * 10) / 10) + "x";
-      case "position":return (Math.round(v * 10) / 10);
-      default:        return compact(v);
+      case "money":   return moneyExact(v);
+      case "money2":  return moneyExact(v);
+      /* Counts are whole things - there is no such thing as .00 of an
+         impression - but they are still written out in full rather than
+         compacted, so "248K" does not stand in for 248,392. */
+      case "int":     return exact(Math.round(v), 0);
+      case "decimal": return exact(v, 2);
+      case "percent": return exact(v, 2) + "%";
+      case "x":       return exact(v, 2) + "x";
+      /* Average position is the one place a second decimal is noise: nobody
+         acts on the difference between 13.14 and 13.1. */
+      case "position":return exact(v, 1);
+      default:        return exact(v, 2);
     }
   }
 
@@ -790,13 +909,13 @@
        DERIVED_COLUMNS for why that distinction is not pedantry. */
     var cards = [];
     if (has("meta", "spend") || has("google_ads", "spend")) {
-      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), money));
+      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), moneyExact));
     }
 
     if (clientType() === "ecommerce") {
       if (has("meta", "conversion_value") || has("google_ads", "conversion_value")) {
         cards.push(pair("Purchase value", value,
-          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), money));
+          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), moneyExact));
       }
       /* Built from the two totals, not read from a ROAS column, so that a
          period spanning several days is the period's revenue over the
@@ -806,11 +925,11 @@
         var prevValue = prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value"));
         cards.push(pair("ROAS", value / spend,
           (prevSpend > 0 && prevValue !== null) ? prevValue / prevSpend : null,
-          function (n) { return (Math.round(n * 10) / 10) + "x"; }));
+          function (n) { return exact(n, 2) + "x"; }));
       }
     } else {
       if (has("meta", "leads") || has("google_ads", "leads")) {
-        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), compact));
+        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), countExact));
       }
       /* Cost per lead over the whole period, for the same reason ROAS is:
          the mean of several days' costs per lead is not the period's. */
@@ -819,12 +938,12 @@
         var pLeads = prevSum(pm("meta", "leads"), pm("google_ads", "leads"));
         cards.push(pair("Cost per lead", spend / leads,
           (pLeads > 0 && pSpend !== null) ? pSpend / pLeads : null,
-          function (n) { return "$" + n.toFixed(2); }));
+          function (n) { return moneyExact(n); }));
       }
     }
-    if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), compact));
-    if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), compact));
-    if (has("seo", "keywords_top10")) cards.push(pair("Keywords in top 10", m("seo", "keywords_top10"), pm("seo", "keywords_top10"), compact));
+    if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), countExact));
+    if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), countExact));
+    if (has("seo", "keywords_top10")) cards.push(pair("Keywords in top 10", m("seo", "keywords_top10"), pm("seo", "keywords_top10"), countExact));
     renderKpis(kpiHost, cards);
 
     /* compact per-channel blocks */
@@ -907,9 +1026,43 @@
     if (!sel.length && all.length) sel = [all[0].col];
     picked[view] = sel;
 
-    renderKpiCards(mainHost, trioC, sel);
-    renderKpiCards(kpiHost, restC, sel);
-    drawPicked(chartHost, view, series, trioC.concat(restC), sel);
+    /* A tone a metric asked for beats the one its position would give it. */
+    var toneMap = {};
+    trioC.concat(restC).forEach(function (k) { if (k.tone) toneMap[k.col] = k.tone; });
+
+    if (pl.groups && mainHost) {
+      /* SECTIONS. The cards are laid out per section with a heading, rather
+         than as one headline row and one grid, because on this page the
+         question is not "which three matter most" but "how does each surface
+         compare with the other". The grid classes move onto the inner blocks,
+         so mainHost stops being a grid itself - see .pl-grouped. */
+      var byCol = {};
+      trioC.concat(restC).forEach(function (k) { byCol[k.col] = k; });
+      mainHost.hidden = false;
+      mainHost.classList.add("pl-grouped");
+      mainHost.innerHTML = pl.groups.map(function (g) {
+        var cards = g.cols.map(function (c) { return byCol[c]; })
+                          .filter(function (k) { return !!k; });
+        if (!cards.length) return "";
+        var head = cards.slice(0, 3), tail = cards.slice(3);
+        return '<section class="pl-group">' +
+          '<h3 class="pl-group-title">' + esc(g.title) + '</h3>' +
+          (g.note ? '<p class="pl-group-note">' + esc(g.note) + '</p>' : "") +
+          '<div class="pl-kpis pl-kpis-main">' +
+            head.map(function (k) { return kpiCardHtml(k, sel, [], toneMap); }).join("") +
+          '</div>' +
+          (tail.length ? '<div class="pl-kpis">' +
+            tail.map(function (k) { return kpiCardHtml(k, sel, [], toneMap); }).join("") +
+          '</div>' : "") +
+        '</section>';
+      }).join("");
+      if (kpiHost) { kpiHost.innerHTML = ""; kpiHost.hidden = true; }
+    } else {
+      if (mainHost) mainHost.classList.remove("pl-grouped");
+      renderKpiCards(mainHost, trioC, sel, trioCols, toneMap);
+      renderKpiCards(kpiHost, restC, sel, trioCols, toneMap);
+    }
+    drawPicked(chartHost, view, series, trioC.concat(restC), sel, trioCols, toneMap);
     renderBreakdown(bdHost, pl.breakdown, view);
     renderTables(tableHost, pl.tables);
   }
@@ -922,7 +1075,49 @@
      thousands and leads in tens on one scale flattens the leads onto the
      baseline, which tells the client nothing - the same reason the fixed
      chart had it. */
-  function drawPicked(host, view, series, cards, sel) {
+  /* WHICH AXIS EACH LINE HANGS ON. With two metrics it was simply left and
+     right. With four it cannot be, because three of them would share one
+     scale: spend in thousands beside a conversion rate in single digits
+     flattens the rate onto the baseline and the client learns nothing from
+     the line.
+
+     So the lines are grouped by ORDER OF MAGNITUDE rather than by position.
+     The first metric anchors the left axis; each later one joins whichever
+     axis it is closest in size to, and opens the right-hand axis if it is
+     far from both. Twenty-to-one is the threshold - beyond that the smaller
+     line is visually flat. */
+  function axesFor(sel, series) {
+    function topOf(col) {
+      var a = series.cols[col] || [], m = 0;
+      for (var i = 0; i < a.length; i++) {
+        var v = Math.abs(Number(a[i]));
+        if (a[i] !== null && isFinite(v) && v > m) m = v;
+      }
+      return m;
+    }
+    function near(a, b) {
+      var hi = Math.max(a, b), lo = Math.min(a, b);
+      if (!hi) return true;
+      if (!lo) return false;
+      return hi / lo <= 20;
+    }
+    var out = [], anchors = {};
+    sel.forEach(function (col) {
+      var v = topOf(col);
+      if (anchors.y === undefined) { anchors.y = v; out.push("y"); return; }
+      if (near(v, anchors.y)) { anchors.y = Math.max(anchors.y, v); out.push("y"); return; }
+      if (anchors.y1 === undefined) { anchors.y1 = v; out.push("y1"); return; }
+      if (near(v, anchors.y1)) { anchors.y1 = Math.max(anchors.y1, v); out.push("y1"); return; }
+      /* Close to neither: the nearer of the two, so it is at least on the
+         scale it distorts least. */
+      var dy = Math.abs(Math.log((v || 1) / (anchors.y || 1)));
+      var dy1 = Math.abs(Math.log((v || 1) / (anchors.y1 || 1)));
+      out.push(dy <= dy1 ? "y" : "y1");
+    });
+    return out;
+  }
+
+  function drawPicked(host, view, series, cards, sel, trioCols, toneMap) {
     if (!host) return;
     try { if (charts[view]) { charts[view].destroy(); delete charts[view]; } } catch (e) {}
     if (!sel.length || !series.labels || series.labels.length < 2) { host.innerHTML = ""; return; }
@@ -931,7 +1126,7 @@
       for (var i = 0; i < cards.length; i++) if (cards[i].col === col) return cards[i];
       return { label: col, fmt: "int" };
     }
-    var titles = sel.map(function (c) { return cardFor(c).label; });
+    var titles = sel.map(function (c) { var k = cardFor(c); return k.chartLabel || k.label; });
     var id = "chart-pick-" + view;
     host.innerHTML = '<div class="pl-panel"><div class="pl-panel-head"><h3>' +
       esc(titles.join(" and ")) + '</h3>' +
@@ -940,18 +1135,39 @@
 
     var el = document.getElementById(id);
     if (!el || typeof Chart === "undefined") return;
-    var COLS = [PALETTE.blue, PALETTE.green];
+    /* The line takes the metric's own colour, so it matches the card that
+       turned it on. */
+    var used = [];
+    var axes = axesFor(sel, series);
     var datasets = sel.map(function (col, i) {
+      var tone = TONES[toneFor(col, trioCols, i, toneMap)] || TONES.deep;
+      /* A COLOUR MEANS A METRIC, so two metrics of the same kind resolve to
+         the same colour - Search Console's clicks and its AI clicks are both
+         blue, and drawn plainly they were two blue lines nobody could tell
+         apart. The colour is the part that carries meaning, so the second
+         line is dashed instead of recoloured; Chart.js draws the dash in the
+         legend too, so the key still identifies both. */
+      var clash = used.indexOf(tone) !== -1;
+      used.push(tone);
       return {
-        label: cardFor(col).label,
+        label: cardFor(col).chartLabel || cardFor(col).label,
         data: series.cols[col] || [],
-        borderColor: COLS[i], backgroundColor: hexToRgba(COLS[i], 0.14),
-        fill: i === 0 && sel.length === 1, tension: 0.35, borderWidth: 2,
-        yAxisID: i === 0 ? "y" : "y1", pointRadius: 0, pointHitRadius: 8
+        borderColor: tone, backgroundColor: hexToRgba(tone, 0.14),
+        borderDash: clash ? [5, 4] : undefined,
+        /* STRAIGHT, not curved. Rudy, 2026-12-23: Search Console draws it
+           this way and it is the honest shape - a spline between two daily
+           points invents values on the days in between and can bulge above
+           a peak that never happened. */
+        fill: i === 0 && sel.length === 1, tension: 0, borderWidth: 2,
+        plFmt: cardFor(col).fmt,
+        yAxisID: axes[i], pointRadius: 0, pointHitRadius: 8
       };
     });
     var opts = baseOpts({});
-    if (sel.length > 1) {
+    /* The right-hand axis is drawn only when something actually hangs on it.
+       With four metrics of one size they all sit on the left, and a second
+       empty scale down the right edge would be furniture. */
+    if (axes.indexOf("y1") !== -1) {
       opts.scales = opts.scales || {};
       opts.scales.y1 = {
         position: "right",
@@ -960,7 +1176,8 @@
       };
     }
     try {
-      charts[view] = new Chart(el.getContext("2d"), { type: "line", data: { labels: series.labels, datasets: datasets }, options: opts });
+      charts[view] = new Chart(el.getContext("2d"), { type: "line",
+        data: { labels: series.labels, datasets: datasets }, options: opts, plugins: [CROSSHAIR] });
     } catch (e) {}
   }
 
@@ -979,8 +1196,9 @@
     var sel = (picked[view] || []).slice();
     var at = sel.indexOf(col);
     if (at !== -1) { if (sel.length > 1) sel.splice(at, 1); }
-    else if (sel.length < 2) sel.push(col);
-    else sel = [sel[1], col];
+    else if (sel.length < MAX_PICKS) sel.push(col);
+    /* Full: the oldest drops off, so a click always does something. */
+    else sel = sel.slice(1).concat([col]);
     picked[view] = sel;
     renderChannel(view);
   });
@@ -1231,10 +1449,13 @@
         { col: "meta_cost_per_messaging_conversation",
                                       label: "Cost per conversation", fmt: "money2" },
         { col: "meta_impressions",    label: "Impressions",     fmt: "int" },
-        { col: "meta_reach",          label: "Reach",           fmt: "int" },
         { col: "meta_ctr_all",        label: "CTR",             fmt: "percent" },
-        { col: "meta_cpc_all",        label: "CPC",             fmt: "money2" },
-        { col: "meta_frequency",      label: "Frequency",       fmt: "decimal" }
+        { col: "meta_cpc_all",        label: "CPC",             fmt: "money2" }
+        /* Reach and Frequency were here. Dropped at Rudy's request on
+           2026-12-23: they are Meta's own diagnostics, not answers to a
+           question a client asks, and they were taking two tiles on a page
+           whose job is spend, results and what each one cost. Both are still
+           collected and still stored, so putting them back is one line. */
       ],
       cards: {
         service: ["meta_amount_spent", "meta_results", "meta_cost_per_result"],
@@ -1313,11 +1534,31 @@
       /* window comes from gsc_period_start/end, not period_start/end */
       window: ["gsc_period_start", "gsc_period_end"],
       kpis: [
-        { col: "gsc_total_clicks",      label: "Clicks",            fmt: "int" },
-        { col: "gsc_total_impressions", label: "Impressions",       fmt: "int" },
-        { col: "gsc_average_ctr",       label: "Average CTR",       fmt: "percent" },
-        { col: "gsc_average_position",  label: "Average position",  fmt: "position" },
-        { col: "gsc_generative_ai_impressions", label: "AI impressions", fmt: "int" }
+        { col: "gsc_total_clicks",      label: "Clicks",            fmt: "int",      tone: "blue" },
+        { col: "gsc_total_impressions", label: "Impressions",       fmt: "int",      tone: "deep" },
+        { col: "gsc_average_ctr",       label: "Average CTR",       fmt: "percent",  tone: "green" },
+        { col: "gsc_average_position",  label: "Average position",  fmt: "position", tone: "grey" },
+        { col: "gsc_generative_ai_clicks",      label: "Clicks",      fmt: "int",     tone: "blue",  chartLabel: "AI clicks" },
+        { col: "gsc_generative_ai_impressions", label: "Impressions", fmt: "int",     tone: "deep",  chartLabel: "AI impressions" },
+        { col: "gsc_generative_ai_ctr",         label: "CTR",         fmt: "percent", tone: "green", chartLabel: "AI CTR" }
+      ],
+      /* TWO SECTIONS ON ONE PAGE, Rudy 2026-12-23: the blue links first, then
+         the AI answers. They are the same site measured on two different
+         surfaces, which is why they belong on one page rather than two nav
+         items - a client wants to see them against each other, and sharing
+         the chart means they can put Google clicks and AI clicks on it side
+         by side.
+
+         The AI metrics keep the SHORT labels - Clicks, Impressions, CTR - and
+         take their meaning from the heading above them. "AI clicks" under a
+         heading that already says AI is noise. */
+      groups: [
+        { title: "Google Search",
+          note: "Blue links, images and the other classic result types.",
+          cols: ["gsc_total_clicks", "gsc_total_impressions", "gsc_average_ctr", "gsc_average_position"] },
+        { title: "AI Overviews and AI Mode",
+          note: "Where Google's AI answers cite this site. No average position: a citation inside an answer has no rank the way a link does.",
+          cols: ["gsc_generative_ai_clicks", "gsc_generative_ai_impressions", "gsc_generative_ai_ctr"] }
       ],
       cards: ["gsc_total_clicks", "gsc_total_impressions", "gsc_average_position"],
       metrics: {},
@@ -1413,6 +1654,11 @@
       }),
       cards: pick(def.cards) || [],
       metrics: def.metrics || {},
+      /* This function REBUILDS the definition rather than copying it, so a key
+         that is not named here is silently dropped - which is how `groups`
+         went missing the first time and Search Console rendered as one flat
+         list with two cards both called "Impressions". */
+      groups: def.groups || null,
       trend: pick(def.trend) || []
     };
   }
@@ -1432,9 +1678,27 @@
        renderKpis. */
     var kpis = present.map(function (k) {
       return { col: k.col, fmt: k.fmt, label: k.label,
+               /* The chart says "AI clicks"; the card under the AI heading
+                  says "Clicks". Without this a chart of both surfaces reads
+                  "Clicks and Clicks". */
+               chartLabel: k.chartLabel || k.label,
+               tone: k.tone || null,
                value: fmtMetric(colNum(row, k.col), k.fmt),
                snapshot: !!k.snapshot };
     });
+
+    /* Sections, where a channel has them, carrying only the metrics that
+       actually came back - an empty heading is worse than no heading. */
+    var groups = null;
+    if (def.groups) {
+      groups = def.groups.map(function (g) {
+        return { title: g.title, note: g.note || "",
+                 cols: g.cols.filter(function (c) {
+                   return present.some(function (k) { return k.col === c; });
+                 }) };
+      }).filter(function (g) { return g.cols.length; });
+      if (!groups.length) groups = null;
+    }
 
     /* THE WHOLE HISTORY, one array per metric, so clicking a card redraws the
        chart out of what is already here. No request, no refetch: the days are
@@ -1452,7 +1716,15 @@
       var d = null;
       for (var i = 0; i < def.kpis.length; i++) if (def.kpis[i].col === c) d = def.kpis[i];
       var v = colNum(row, c);
-      return (d && v !== null) ? { col: c, fmt: d.fmt, label: d.label, value: fmtMetric(v, d.fmt) } : null;
+      /* tone and chartLabel ride along with the headline cards exactly as they
+         do with the rest. Without them a metric that is BOTH in the trio and
+         in a section got one colour on its card and another on the chart -
+         Search Console's Clicks drew red in the chart while its card was
+         grey, because the trio built here had no tone to fall back from. */
+      return (d && v !== null)
+        ? { col: c, fmt: d.fmt, label: d.label, chartLabel: d.chartLabel || d.label,
+            tone: d.tone || null, value: fmtMetric(v, d.fmt) }
+        : null;
     }).filter(Boolean);
 
     var metrics = {};
@@ -1489,13 +1761,17 @@
     var tables = [{
       title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
+      /* chartLabel, not label. On a channel split into sections the card says
+         "Clicks" under a heading that supplies the rest, but this table has no
+         headings - it listed Clicks and Impressions twice over with nothing to
+         tell the Google rows from the AI ones. */
       rows: present.map(function (k) {
-        return { m: k.label + (k.snapshot ? " (as at capture)" : ""),
+        return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
                  v: fmtMetric(colNum(row, k.col), k.fmt) };
       })
     }];
 
-    return { summary: { cards: cards, metrics: metrics }, kpis: kpis,
+    return { summary: { cards: cards, metrics: metrics }, kpis: kpis, groups: groups,
              charts: charts, series: series, tables: tables };
   }
 
@@ -1567,7 +1843,8 @@
   var SUM_COLUMNS = [
     "google_clicks", "google_cost", "google_conversions", "google_conv_value",
     "google_impr",
-    "gsc_total_clicks", "gsc_total_impressions", "gsc_generative_ai_impressions",
+    "gsc_total_clicks", "gsc_total_impressions",
+    "gsc_generative_ai_clicks", "gsc_generative_ai_impressions",
     "meta_amount_spent", "meta_impressions", "meta_results", "meta_reach",
     "meta_clicks_all", "meta_link_clicks", "meta_unique_clicks_all",
     "meta_unique_link_clicks",
@@ -1593,7 +1870,18 @@
     google_cost_conv:  { num: "google_cost", den: "google_conversions", dp: 2 },
     /* Same rule as Meta's: the period's revenue over the period's spend. */
     google_roas:       { num: "google_conv_value", den: "google_cost", dp: 2 },
-    gsc_average_ctr:   { num: "gsc_total_clicks", den: "gsc_total_impressions", scale: 100, dp: 1 },
+    /* TWO DECIMALS, not one. Rates are now DISPLAYED to two, so rounding the
+       derive to one and letting the formatter pad the second invents a digit
+       and gets it wrong: DMT's December was 304 clicks on 28,892 impressions,
+       which is 1.05%, and a dp of 1 rounded that to 1.1 and printed "1.10%".
+       Every other rate here was already at 2. */
+    gsc_average_ctr:   { num: "gsc_total_clicks", den: "gsc_total_impressions", scale: 100, dp: 2 },
+    /* The AI CTR of a PERIOD is its clicks over its impressions, never the
+       mean of each day's rate - a day with four impressions would otherwise
+       weigh as much as a day with four hundred. Same reason gsc_average_ctr
+       above is derived rather than summed, and the same reason a stored
+       value is ignored here even though the collector writes one per day. */
+    gsc_generative_ai_ctr: { num: "gsc_generative_ai_clicks", den: "gsc_generative_ai_impressions", scale: 100, dp: 2 },
     meta_ctr_all:      { num: "meta_clicks_all", den: "meta_impressions", scale: 100, dp: 2 },
     meta_cpc_all:      { num: "meta_amount_spent", den: "meta_clicks_all", dp: 2 },
     meta_ctr_link_click_through_rate: { num: "meta_link_clicks", den: "meta_impressions", scale: 100, dp: 2 },
@@ -1617,7 +1905,7 @@
     meta_unique_ctr_all:              { num: "meta_unique_clicks_all", den: "meta_reach", scale: 100, dp: 2 },
     meta_unique_ctr_link_click_through_rate: { num: "meta_unique_link_clicks", den: "meta_reach", scale: 100, dp: 2 },
     meta_frequency:    { num: "meta_impressions", den: "meta_reach", dp: 2 },
-    ga4_engagement_rate:    { num: "ga4_engaged_sessions", den: "ga4_sessions", scale: 100, dp: 1 },
+    ga4_engagement_rate:    { num: "ga4_engaged_sessions", den: "ga4_sessions", scale: 100, dp: 2 },
     ga4_views_per_session:  { num: "ga4_views", den: "ga4_sessions", dp: 2 },
     ga4_sessions_per_active_user: { num: "ga4_sessions", den: "ga4_active_users", dp: 2 }
   };
@@ -1844,14 +2132,8 @@
   var DR_DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   function firstOf(iso) { return iso.slice(0, 8) + "01"; }
-  function sunOf(iso) {
-    return shiftDay(iso, -new Date(iso + "T00:00:00Z").getUTCDay());
-  }
-  function quarterStart(iso) {
-    var m = Number(iso.slice(5, 7)) - 1;
-    var q = m - (m % 3) + 1;
-    return iso.slice(0, 5) + (q < 10 ? "0" : "") + q + "-01";
-  }
+  /* sunOf() and quarterStart() lived here, for the week and quarter presets
+     that 2026-12-23 removed. */
   function drFmtDay(iso) {
     return DR_MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3) + " " +
            Number(iso.slice(8, 10)) + ", " + iso.slice(0, 4);
@@ -1868,26 +2150,25 @@
     function add(key, label, start, end, group) {
       defs.push({ key: key, label: label, start: start, end: end, group: group });
     }
-    add("today", "Today", today, today, "popular");
+    /* THREE PRESETS, the months, and a custom range. Rudy cut it to this on
+       2026-12-23 and the reasoning is the same one that removed "Today":
+       every entry here has to be a period this portal can actually answer
+       for, and a list of fourteen named ranges mostly offers ways of asking
+       the same question.
+
+       "Today" and "Today and yesterday" are GONE rather than greyed out. The
+       collectors only ever store a day that has finished - today's figures
+       arrive tonight - so "Today" was permanently unselectable, and an option
+       that can never be chosen is a worse explanation than no option at all.
+       Ads Manager can offer today because it reads live; this reads a table.
+
+       This week, last week, the quarters and the years went with them: the
+       months below cover looking back, and they line up with how an invoice,
+       a bank statement and a budget are cut. */
     add("yesterday", "Yesterday", y, y, "popular");
-    [7, 14, 28, 30].forEach(function (n) {
+    [7, 30].forEach(function (n) {
       add("last_" + n + "d", "Last " + n + " days", shiftDay(y, -(n - 1)), y, "popular");
     });
-    add("this_week", "This week", sunOf(y), y, "popular");
-
-    add("last_2_days", "Today and yesterday", y, today, "more");
-    var lastSat = shiftDay(sunOf(y), -1);
-    add("last_week", "Last week", shiftDay(lastSat, -6), lastSat, "more");
-    add("this_month", "This month", firstOf(y), y, "more");
-    var lastMonthEnd = shiftDay(firstOf(y), -1);
-    add("last_month", "Last month", firstOf(lastMonthEnd), lastMonthEnd, "more");
-    var qs = quarterStart(y);
-    add("this_quarter", "This quarter", qs, y, "more");
-    var lastQEnd = shiftDay(qs, -1);
-    add("last_quarter", "Last quarter", quarterStart(lastQEnd), lastQEnd, "more");
-    add("this_year", "This year", y.slice(0, 4) + "-01-01", y, "more");
-    var ly = String(Number(y.slice(0, 4)) - 1);
-    add("last_year", "Last year", ly + "-01-01", ly + "-12-31", "more");
     if (oldest) add("maximum", "Maximum", oldest, y, "more");
 
     /* EVERY MONTH WE HOLD, newest first. Rudy asked for these on 2026-12-23
@@ -1925,6 +2206,8 @@
       if (d.off) return;
       var pp = rangePeriod(d.label, d.start, d.end);
       pp.key = d.key;
+      /* Carried so boot can open on the newest month without naming it. */
+      pp.group = d.group;
       out.push(pp);
     });
     /* The report weeks used to be listed under the presets. Rudy dropped them
@@ -2326,7 +2609,6 @@
   var drCancelBtn = document.getElementById("pl-dr-cancel");
   var drUpdateBtn = document.getElementById("pl-dr-update");
 
-  var drMore = false;      /* has "See more" been clicked */
   var drKey = null;        /* the staged preset's key, or "custom" */
   var drFrom = null, drTo = null;   /* the staged range */
   var drAnchor = null;     /* first click of a two-click range */
@@ -2369,14 +2651,9 @@
       if (d.group === "popular") h += drOptHtml(d.key, d.label, d.off, d.why);
     });
     h += drOptHtml("custom", "Custom", false, "");
-    if (drMore) {
-      h += '<p class="pl-dr-head">More</p>';
-      defs.forEach(function (d) {
-        if (d.group === "more") h += drOptHtml(d.key, d.label, d.off, d.why);
-      });
-    } else {
-      h += '<button class="pl-dr-more" type="button" data-more="1">See more</button>';
-    }
+    /* "See more" and the More group went with the presets they held. The
+       three above plus the months below are the whole list now, so a
+       disclosure that opens onto nothing would be the only thing it hid. */
 
     /* Months get their own heading and are always shown, not hidden behind
        See more. They are the reason this section exists. */
@@ -2534,8 +2811,6 @@
   });
 
   if (drRail) drRail.addEventListener("click", function (e) {
-    var more = e.target.closest ? e.target.closest("[data-more]") : null;
-    if (more) { drMore = true; drRender(); return; }
     var opt = e.target.closest ? e.target.closest(".pl-dr-opt") : null;
     if (opt && !opt.disabled) drStage(opt.getAttribute("data-key"));
   });
@@ -2651,12 +2926,24 @@
         }
       }
 
-      /* Ads Manager opens on Last 30 days and so does this. The first entry
-         in the list is "Yesterday", which is a true period but a poor first
-         impression: one day of figures, every delta against the day before.
-         Fall back down the list if a client does not have 30 days yet. */
+      /* OPENS ON THE CURRENT MONTH. Rudy, 2026-12-23: the month is the unit
+         the business is actually run in, so the portal should already be on
+         it rather than on a thirty-day window that straddles two of them.
+
+         Taken as the FIRST month in the list, which is the newest, rather
+         than named anywhere: the list is built newest-first from the days we
+         hold, so the day January's figures first arrive the default becomes
+         January with nothing to change here.
+
+         Falling back matters for a client we hold only a few days for - their
+         newest month exists but "Last 30 days" may not, or the reverse. */
       if (!first) {
-        ["last_30d", "last_14d", "last_7d", "maximum"].forEach(function (k) {
+        for (var mi = 0; mi < list.length; mi++) {
+          if (list[mi].group === "months") { first = list[mi]; break; }
+        }
+      }
+      if (!first) {
+        ["last_30d", "last_7d", "yesterday"].forEach(function (k) {
           if (first) return;
           for (var i = 0; i < list.length; i++) if (list[i].key === k) { first = list[i]; break; }
         });

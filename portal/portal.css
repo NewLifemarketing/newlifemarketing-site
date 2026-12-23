@@ -204,6 +204,15 @@ a:hover { color: var(--blue-hot); }
 .pl-nav-item.active .ic { color: var(--blue); }
 .pl-nav-item.active .ic { opacity: 1; }
 .pl-nav-item.active { box-shadow: inset 2.5px 0 0 var(--blue); }
+/* A nav item the client's plan does not include is hidden with the `hidden`
+   attribute, whose default style is display:none - and .pl-nav-item sets
+   display:flex, which beats it. So GBP and Social Media stayed in DMT's
+   sidebar, were clicked, and bounced straight back to Overview because
+   showView correctly refuses a section they do not have. The redirect was
+   right; the item should never have been there to click. .pl-modal and
+   .pl-dr-panel already carry this rule - the nav was missed. */
+.pl-nav-item[hidden] { display: none; }
+
 .pl-nav-item .badge {
   margin-left: auto; font-size: 0.66rem; font-weight: 700;
   background: var(--blue); color: #fff; border-radius: 999px; padding: 0.05rem 0.45rem;
@@ -622,12 +631,8 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
    beside them. */
 .pl-dr-opt span:not(.pl-dr-radio):not(.pl-dr-opt-why) { white-space: nowrap; }
 .pl-dr-opt-why { margin-left: auto; padding-left: 8px; font-size: 11px; color: rgba(28, 43, 51, .45); }
-.pl-dr-more {
-  display: block; width: 100%; padding: 8px 16px;
-  background: none; border: 0; text-align: left;
-  font: inherit; font-size: 13px; color: #0061a0; cursor: pointer;
-}
-.pl-dr-more:hover { text-decoration: underline; }
+/* .pl-dr-more styled the "See more" disclosure, removed with the presets it
+   opened onto. */
 
 /* ---- the two calendars ---- */
 .pl-dr-main { padding: 12px 16px 10px; }
@@ -727,13 +732,26 @@ body.has-admin-bar .pl-view { padding-bottom: 4.5rem; }
   grid-template-columns: repeat(3, 1fr);
   margin-bottom: 1rem;
 }
-.pl-kpis-main .pl-kpi { padding: 1.35rem 1.4rem 1.4rem; }
-.pl-kpis-main .k-value { font-size: 2.9rem; }
+.pl-kpis-main .pl-kpi { padding: 1.35rem 1.25rem 1.4rem; }
+/* Sized for the LONGEST thing that goes in it, which is now a full figure to
+   the cent: "$242,999.45", eleven characters. At 2.9rem that overflowed its
+   card and was cut off by the overflow:hidden that keeps the top rule inside
+   the rounded corners - the headline number was literally unreadable, which
+   is worse than it being small. clamp lets it fill the card on a wide screen
+   and step down rather than clip on a narrow one. */
+.pl-kpis-main .k-value {
+  font-size: clamp(1.35rem, 2.55vw, 2.3rem);
+  letter-spacing: -0.03em;
+}
 .pl-kpis-main .k-label { font-size: 0.75rem; }
+/* The grid must be allowed to be narrower than its content, or a long number
+   pushes the column wider instead of the text getting smaller. */
+.pl-kpis-main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pl-kpis .k-value { min-width: 0; }
 /* The rest step down, so the three above them read as the headline rather
    than as the first row of a long list. Without this they were 2.05rem
    against 2.1rem, which is not a hierarchy, it is a rounding error. */
-.pl-kpis:not(.pl-kpis-main) .k-value { font-size: 1.65rem; }
+.pl-kpis:not(.pl-kpis-main) .k-value { font-size: clamp(1.1rem, 1.6vw, 1.65rem); }
 .pl-kpis:not(.pl-kpis-main) .k-label { min-height: 2.2em; }
 
 @media (max-width: 720px) {
@@ -761,15 +779,52 @@ button.pl-kpi::before {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
   background: transparent; transition: background 0.12s ease;
 }
-button.pl-kpi.on { border-color: transparent; box-shadow: 0 0 0 1.5px currentColor inset; }
-button.pl-kpi.on.s0 { color: var(--blue); }
-button.pl-kpi.on.s1 { color: var(--green); }
-/* --white is the TEXT colour in this palette and --ink is the page
-   background: the names were kept from the original dark theme when the
-   values flipped. Using --ink here painted the selected card's figures in
-   #F6F7F9 on white, so the two metrics being charted were the two you
-   could not read. */
-button.pl-kpi.on .k-label { color: var(--muted); }
+/* A SELECTED CARD IS FILLED, not merely outlined. An outline on a white
+   card next to eleven other white cards is a difference you have to look
+   for; a tinted box is one you see. The tint is the metric's own colour at
+   low opacity, with a solid rule along the top edge in the same colour, so
+   the card and its line on the chart are tied together by colour rather
+   than by position in a legend.
+
+   The colour belongs to the METRIC and never changes: spend is red, what
+   the spend bought is blue, what each one cost is green. Rudy, 2026-12-23.
+
+   --white is the TEXT colour in this palette and --ink is the page
+   background - the names were kept from the original dark theme when the
+   values flipped, so --ink as a text colour paints near-white on white. */
+button.pl-kpi.on {
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px currentColor inset, var(--shadow-md);
+}
+button.pl-kpi.on .k-label { color: currentColor; opacity: 0.95; }
 button.pl-kpi.on .k-value { color: var(--white); }
-button.pl-kpi.on.s0::before { background: var(--blue); }
-button.pl-kpi.on.s1::before { background: var(--green); }
+button.pl-kpi.on::before { background: currentColor; }
+
+button.pl-kpi.on.c-red   { color: var(--red);      background: rgba(201, 58, 58, 0.07); }
+button.pl-kpi.on.c-blue  { color: var(--blue);     background: rgba(21, 115, 214, 0.08); }
+button.pl-kpi.on.c-green { color: var(--green);    background: rgba(20, 122, 77, 0.08); }
+button.pl-kpi.on.c-deep  { color: var(--blue-hot); background: rgba(13, 87, 168, 0.08); }
+button.pl-kpi.on.c-grey  { color: var(--dim);      background: rgba(133, 143, 160, 0.10); }
+/* The third and fourth lines on a chart. Four can be selected at once, after
+   Google Ads Manager, so four spare tones have to be tellable apart. */
+button.pl-kpi.on.c-amber  { color: #B8761A; background: rgba(184, 118, 26, 0.10); }
+button.pl-kpi.on.c-purple { color: #6B4FA8; background: rgba(107, 79, 168, 0.10); }
+
+
+/* ---- channel sections (Search Console's two surfaces) ----
+   When a channel is split into sections, its card host stops being a grid
+   and becomes a plain column of sections; each section carries its own
+   grids. Only Search Console uses this so far: Google Search and AI. */
+.pl-kpis.pl-grouped { display: block; margin-bottom: 0; }
+.pl-group + .pl-group { margin-top: 1.9rem; }
+.pl-group-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.02rem; font-weight: 700; color: var(--white);
+  letter-spacing: -0.01em;
+}
+.pl-group-note {
+  margin: 0 0 0.9rem;
+  font-size: 0.82rem; color: var(--muted); max-width: 62ch; line-height: 1.5;
+}
+.pl-group .pl-kpis-main { margin-bottom: 0.9rem; }
+.pl-group .pl-kpis:last-child { margin-bottom: 0; }
