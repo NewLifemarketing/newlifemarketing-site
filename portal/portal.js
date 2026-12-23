@@ -83,13 +83,23 @@
     } catch (e) { return ""; }
   }
   function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
-  function compact(n) {
+  /* compact() and money() lived here. They abbreviated a number to "4.4K" or
+     "248K", which reads well and is not what a client needs from a figure
+     they are checking against their own statement: it rounds. Everything is
+     written out in full now - see exact() below. */
+
+  /* EXACT, WITH THE DECIMALS SHOWN, trailing zeros included. Rudy asked for
+     this on 2026-12-23 and it was more than a cosmetic point: money ran
+     through compact(), which does not merely hide ".00" - it ROUNDS. DMT's
+     Google spend of $577.68 was printed as "$578" and Elite Cards' $4,418.63
+     as "$4.4K". Those are the figures a client checks against their own card
+     statement, so they have to be the real ones, to the cent, every time. */
+  function exact(n, dp) {
     n = num(n);
-    if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1).replace(/\.0$/, "") + "M";
-    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K";
-    return String(Math.round(n));
+    return n.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
-  function money(n) { return "$" + compact(n); }
+  function moneyExact(n) { return "$" + exact(n, 2); }
+  function countExact(n) { return exact(Math.round(num(n)), 0); }
   function arrow(dir) { return dir === "up" ? "▲ " : dir === "down" ? "▼ " : ""; }
   /* Payloads are written by hand, so delta text often already carries its own
      arrow. Strip a leading one rather than rendering "▲ ▲ 3.1".
@@ -138,9 +148,40 @@
      back does not forget what the client was looking at. */
   var picked = {};
 
-  function kpiCardHtml(k, sel) {
+  /* A METRIC'S COLOUR IS ITS OWN, not the slot it happens to occupy. Rudy,
+     2026-12-23: spend is always red, what the spend bought is always blue,
+     and what each one cost is always green. Pick spend second and it is
+     still red, so the colour means something across pages and periods
+     rather than only within one chart.
+
+     The three roles are exactly the headline trio, in order: money out,
+     money or leads in, and the ratio between them. That holds for both
+     dashboards - ecommerce reads spend / purchase value / ROAS and leads
+     reads spend / leads / cost per lead - which is why this can key off
+     position in `cards` instead of a hand-written list of column names that
+     would need editing every time a metric is added.
+
+     Everything outside the trio gets a tone of its own so two of them can
+     still be told apart on one chart; they just do not carry a fixed
+     meaning, because they do not have one. */
+  var TONES = {
+    red:   cssVar("--red", "#C93A3A"),
+    blue:  cssVar("--blue", "#1573D6"),
+    green: cssVar("--green", "#147A4D"),
+    deep:  cssVar("--blue-hot", "#0D57A8"),
+    grey:  cssVar("--dim", "#858FA0")
+  };
+  var TRIO_TONES = ["red", "blue", "green"];
+
+  function toneFor(col, trioCols, slot) {
+    var at = trioCols.indexOf(col);
+    if (at !== -1 && at < 3) return TRIO_TONES[at];
+    return slot === 1 ? "grey" : "deep";
+  }
+
+  function kpiCardHtml(k, sel, trioCols) {
     var at = sel.indexOf(k.col);
-    var on = at !== -1 ? " on s" + at : "";
+    var on = at !== -1 ? " on c-" + toneFor(k.col, trioCols, at) : "";
     var plot = k.plottable ? "" : " noplot";
     return '<button type="button" class="pl-kpi' + on + plot + '"' +
            (k.plottable ? ' data-col="' + esc(k.col) + '"' : " disabled") +
@@ -149,11 +190,11 @@
            '<div class="k-value">' + esc(k.value) + '</div></button>';
   }
 
-  function renderKpiCards(host, kpis, sel) {
+  function renderKpiCards(host, kpis, sel, trioCols) {
     if (!host) return;
     if (!kpis || !kpis.length) { host.innerHTML = ""; host.hidden = true; return; }
     host.hidden = false;
-    host.innerHTML = kpis.map(function (k) { return kpiCardHtml(k, sel); }).join("");
+    host.innerHTML = kpis.map(function (k) { return kpiCardHtml(k, sel, trioCols); }).join("");
   }
 
   /* Per-view render caps. A deep channel report legitimately carries several
@@ -308,14 +349,19 @@
   function fmtMetric(v, format) {
     if (v === null || v === undefined || !isFinite(v)) return "—";
     switch (format) {
-      case "money":   return money(v);
-      case "money2":  return "$" + v.toFixed(2);
-      case "int":     return compact(Math.round(v));
-      case "decimal": return (Math.round(v * 10) / 10).toLocaleString();
-      case "percent": return (Math.round(v * 10) / 10) + "%";
-      case "x":       return (Math.round(v * 10) / 10) + "x";
-      case "position":return (Math.round(v * 10) / 10);
-      default:        return compact(v);
+      case "money":   return moneyExact(v);
+      case "money2":  return moneyExact(v);
+      /* Counts are whole things - there is no such thing as .00 of an
+         impression - but they are still written out in full rather than
+         compacted, so "248K" does not stand in for 248,392. */
+      case "int":     return exact(Math.round(v), 0);
+      case "decimal": return exact(v, 2);
+      case "percent": return exact(v, 2) + "%";
+      case "x":       return exact(v, 2) + "x";
+      /* Average position is the one place a second decimal is noise: nobody
+         acts on the difference between 13.14 and 13.1. */
+      case "position":return exact(v, 1);
+      default:        return exact(v, 2);
     }
   }
 
@@ -794,13 +840,13 @@
        DERIVED_COLUMNS for why that distinction is not pedantry. */
     var cards = [];
     if (has("meta", "spend") || has("google_ads", "spend")) {
-      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), money));
+      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), moneyExact));
     }
 
     if (clientType() === "ecommerce") {
       if (has("meta", "conversion_value") || has("google_ads", "conversion_value")) {
         cards.push(pair("Purchase value", value,
-          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), money));
+          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), moneyExact));
       }
       /* Built from the two totals, not read from a ROAS column, so that a
          period spanning several days is the period's revenue over the
@@ -810,11 +856,11 @@
         var prevValue = prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value"));
         cards.push(pair("ROAS", value / spend,
           (prevSpend > 0 && prevValue !== null) ? prevValue / prevSpend : null,
-          function (n) { return (Math.round(n * 10) / 10) + "x"; }));
+          function (n) { return exact(n, 2) + "x"; }));
       }
     } else {
       if (has("meta", "leads") || has("google_ads", "leads")) {
-        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), compact));
+        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), countExact));
       }
       /* Cost per lead over the whole period, for the same reason ROAS is:
          the mean of several days' costs per lead is not the period's. */
@@ -823,12 +869,12 @@
         var pLeads = prevSum(pm("meta", "leads"), pm("google_ads", "leads"));
         cards.push(pair("Cost per lead", spend / leads,
           (pLeads > 0 && pSpend !== null) ? pSpend / pLeads : null,
-          function (n) { return "$" + n.toFixed(2); }));
+          function (n) { return moneyExact(n); }));
       }
     }
-    if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), compact));
-    if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), compact));
-    if (has("seo", "keywords_top10")) cards.push(pair("Keywords in top 10", m("seo", "keywords_top10"), pm("seo", "keywords_top10"), compact));
+    if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), countExact));
+    if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), countExact));
+    if (has("seo", "keywords_top10")) cards.push(pair("Keywords in top 10", m("seo", "keywords_top10"), pm("seo", "keywords_top10"), countExact));
     renderKpis(kpiHost, cards);
 
     /* compact per-channel blocks */
@@ -911,9 +957,9 @@
     if (!sel.length && all.length) sel = [all[0].col];
     picked[view] = sel;
 
-    renderKpiCards(mainHost, trioC, sel);
-    renderKpiCards(kpiHost, restC, sel);
-    drawPicked(chartHost, view, series, trioC.concat(restC), sel);
+    renderKpiCards(mainHost, trioC, sel, trioCols);
+    renderKpiCards(kpiHost, restC, sel, trioCols);
+    drawPicked(chartHost, view, series, trioC.concat(restC), sel, trioCols);
     renderBreakdown(bdHost, pl.breakdown, view);
     renderTables(tableHost, pl.tables);
   }
@@ -926,7 +972,7 @@
      thousands and leads in tens on one scale flattens the leads onto the
      baseline, which tells the client nothing - the same reason the fixed
      chart had it. */
-  function drawPicked(host, view, series, cards, sel) {
+  function drawPicked(host, view, series, cards, sel, trioCols) {
     if (!host) return;
     try { if (charts[view]) { charts[view].destroy(); delete charts[view]; } } catch (e) {}
     if (!sel.length || !series.labels || series.labels.length < 2) { host.innerHTML = ""; return; }
@@ -944,12 +990,14 @@
 
     var el = document.getElementById(id);
     if (!el || typeof Chart === "undefined") return;
-    var COLS = [PALETTE.blue, PALETTE.green];
+    /* The line takes the metric's own colour, so it matches the card that
+       turned it on. */
     var datasets = sel.map(function (col, i) {
+      var tone = TONES[toneFor(col, trioCols, i)] || TONES.deep;
       return {
         label: cardFor(col).label,
         data: series.cols[col] || [],
-        borderColor: COLS[i], backgroundColor: hexToRgba(COLS[i], 0.14),
+        borderColor: tone, backgroundColor: hexToRgba(tone, 0.14),
         fill: i === 0 && sel.length === 1, tension: 0.35, borderWidth: 2,
         yAxisID: i === 0 ? "y" : "y1", pointRadius: 0, pointHitRadius: 8
       };
@@ -1235,10 +1283,13 @@
         { col: "meta_cost_per_messaging_conversation",
                                       label: "Cost per conversation", fmt: "money2" },
         { col: "meta_impressions",    label: "Impressions",     fmt: "int" },
-        { col: "meta_reach",          label: "Reach",           fmt: "int" },
         { col: "meta_ctr_all",        label: "CTR",             fmt: "percent" },
-        { col: "meta_cpc_all",        label: "CPC",             fmt: "money2" },
-        { col: "meta_frequency",      label: "Frequency",       fmt: "decimal" }
+        { col: "meta_cpc_all",        label: "CPC",             fmt: "money2" }
+        /* Reach and Frequency were here. Dropped at Rudy's request on
+           2026-12-23: they are Meta's own diagnostics, not answers to a
+           question a client asks, and they were taking two tiles on a page
+           whose job is spend, results and what each one cost. Both are still
+           collected and still stored, so putting them back is one line. */
       ],
       cards: {
         service: ["meta_amount_spent", "meta_results", "meta_cost_per_result"],
