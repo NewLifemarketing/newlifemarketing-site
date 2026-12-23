@@ -115,21 +115,17 @@
   }
 
   /* ---------------- renderers ---------------- */
+  /* NO UP-OR-DOWN CHIP. Rudy, 2026-12-23: he had these taken off the channel
+     pages and the Overview still carried them. They were the only reason the
+     dashboard loaded a second period at all - see loadPeriod, where that
+     fetch is now gone. */
   function renderKpis(host, kpis) {
     if (!host) return;
     if (!kpis || !kpis.length) { host.innerHTML = ""; host.hidden = true; return; }
     host.hidden = false;
     host.innerHTML = kpis.map(function (k) {
-      var d = k.delta;
-      /* Test the RENDERED text, not just the presence of the fields: a delta of
-         { dir: "flat", text: "" } passed the old check and drew an empty chip. */
-      var dtext = d ? deltaText(d.dir, d.text, d.trend).trim() : "";
-      var delta = dtext
-        ? '<div class="k-delta ' + (d.dir === "down" ? "down" : d.dir === "up" ? "up" : "") + '">' +
-          esc(dtext) + '</div>'
-        : "";
       return '<div class="pl-kpi"><div class="k-label">' + esc(k.label) + '</div>' +
-             '<div class="k-value">' + esc(k.value) + '</div>' + delta + '</div>';
+             '<div class="k-value">' + esc(k.value) + '</div></div>';
     }).join("");
   }
 
@@ -731,6 +727,12 @@
         return '<th' + (c.align === "num" ? ' class="num"' : "") + ">" + esc(c.label) + "</th>";
       }).join("");
       var body = (t.rows || []).map(function (r) {
+        /* A row carrying only `group` is a heading inside the table, spanning
+           every column, not a metric with a missing value. */
+        if (r.group) {
+          return '<tr class="pl-trow-group"><th colspan="' + cols.length + '" scope="rowgroup">' +
+                 esc(r.group) + "</th></tr>";
+        }
         return "<tr>" + cols.map(function (c) {
           var cls = [];
           if (c.align === "num") cls.push("num");
@@ -802,86 +804,24 @@
       "</p>" + why + "</div>";
   }
 
-  /* ---------------- automatic period-over-period deltas ----------------
-     A payload may carry a hand-written delta ("12% vs prev"). Most do not —
-     none of the 48 months of loaded history does. Rather than ask whoever
-     builds each payload to work the change out by hand across five channels
-     and ten clients every fortnight (which will eventually be wrong, and wrong
-     silently), the portal derives it from the period before.
+  /* The portal used to derive a period-over-period change for every card and
+     draw it as an up-or-down chip. Rudy had those removed on 2026-12-23, so
+     none of that machinery is left. A TABLE cell can still carry a delta a
+     payload wrote by hand - see cell() and deltaText - but nothing computes
+     one any more. */
 
-     A hand-written delta always wins. This only fills in the gaps. */
-
-  var prevReports = {};      /* platform -> previous period's row */
   var weeklyRowForNotes = null; /* the collector row backing the current period */
-  var prevComparable = false; /* are the two periods the same rough length? */
-  var prevLabel = "";
 
-  function periodDays(p) {
-    if (!p) return 0;
-    var a = new Date(p.start + "T00:00:00Z"), b = new Date(p.end + "T00:00:00Z");
-    if (isNaN(a) || isNaN(b)) return 0;
-    return Math.round((b - a) / 86400000) + 1;
-  }
-
-  /* Values in `kpis` are pre-formatted for display ("$34.6K", "2.4%", "3.9x"),
-     so the number has to be read back out of the string. */
-  function parseValue(v) {
-    if (typeof v === "number") return isFinite(v) ? v : null;
-    if (v == null) return null;
-    var t = String(v).trim();
-    var m = t.match(/-?[\d,]*\.?\d+/);
-    if (!m) return null;
-    var n = parseFloat(m[0].replace(/,/g, ""));
-    if (!isFinite(n)) return null;
-    var after = t.slice(t.indexOf(m[0]) + m[0].length);
-    if (/^\s*k/i.test(after)) n *= 1e3;
-    else if (/^\s*m/i.test(after)) n *= 1e6;
-    if (/^\s*\(/.test(t) || /^-/.test(t)) n = -Math.abs(n);
-    return n;
-  }
-
-  /* A rate, multiple or rating moves in POINTS — 2.4% to 2.7% is +0.3, not
-     +12.5%. A count or a dollar amount moves in percent. Mirrors how the
-     hand-written examples in REPORT-DATA-FORMAT.md are written. */
-  function valueUnit(v) {
-    var t = String(v == null ? "" : v);
-    if (/%/.test(t)) return "%";
-    if (/\u2605/.test(t)) return "\u2605";
-    if (/\dx\b/i.test(t) || /x$/i.test(t.trim())) return "x";
-    return null;
-  }
-
-  /* For these, DOWN is the good direction, so the chip should be green when the
-     number falls. `dir` is colour only; `trend` carries the real movement. */
-  var LOWER_IS_BETTER = /(^|[^a-z])(cost|cpc|cpa|cpl|cpm|spend per|cost per|cost \/)/i;
-
-  function computeDelta(label, nowVal, prevVal) {
-    var a = parseValue(nowVal), b = parseValue(prevVal);
-    if (a === null || b === null) return null;
-    if (b === 0) return null;                 /* no honest percentage off zero */
-    var unit = valueUnit(nowVal);
-    var diff = a - b;
-    if (Math.abs(diff) < 1e-9) return { dir: "flat", trend: "flat", text: "no change" };
-
-    var text;
-    if (unit === "%" || unit === "x" || unit === "\u2605") {
-      var d = Math.abs(diff);
-      text = (Math.round(d * 100) / 100) + (unit === "%" ? "%" : "");
-    } else {
-      text = Math.round(Math.abs(diff / b) * 1000) / 10 + "%";
-    }
-
-    var trend = diff > 0 ? "up" : "down";
-    var good = LOWER_IS_BETTER.test(String(label)) ? diff < 0 : diff > 0;
-    return { dir: good ? "up" : "down", trend: trend, text: text + " vs prev" };
-  }
-
+  /* parseValue and valueUnit lived here. They read a number back out of a
+     formatted string ("$34.6K" -> 34600) so a percentage change could be
+     worked out from it, and computeDelta was their only caller. */
 
   /* ---------------- overview (derived, never stored) ---------------- */
   function renderOverview() {
     var visible = CHANNELS.filter(function (c) { return hasSection(c.section || c.platform); });
     var withData = visible.filter(function (c) { return reports[c.platform]; });
     var metaHost = document.getElementById("pl-meta-overview");
+    var mainHost = document.querySelector('[data-kpis-main="overview"]');
     var kpiHost = document.querySelector('[data-kpis="overview"]');
     var chanHost = document.getElementById("pl-overview-channels");
     var emptyHost = document.querySelector('[data-empty="overview"]');
@@ -889,6 +829,7 @@
     if (emptyHost) { emptyHost.hidden = true; emptyHost.innerHTML = ""; }
 
     if (!withData.length) {
+      renderKpis(mainHost, null);
       renderKpis(kpiHost, null);
       if (metaHost) metaHost.innerHTML = "";
       emptyState("overview", "");
@@ -932,30 +873,6 @@
     var spend = m("meta", "spend") + m("google_ads", "spend");
     var leads = m("meta", "leads") + m("google_ads", "leads");
     var value = m("meta", "conversion_value") + m("google_ads", "conversion_value");
-    /* Overview totals come from summary.metrics, which are real numbers rather
-       than formatted strings — so the comparison here is exact arithmetic, not
-       a value parsed back out of "$34.6K". */
-    function pm(platform, key) {
-      var r = prevReports[platform];
-      var sm = r && r.payload && r.payload.summary;
-      return sm && sm.metrics ? num(sm.metrics[key]) : null;
-    }
-    function pair(label, nowNum, prevNum, fmt) {
-      var card = { label: label, value: fmt(nowNum) };
-      if (prevComparable && prevNum !== null && prevNum !== 0) {
-        var d = computeDelta(label, nowNum, prevNum);
-        if (d) card.delta = d;
-      }
-      return card;
-    }
-    function prevSum() {
-      var t = null;
-      for (var i = 0; i < arguments.length; i++) {
-        var v = arguments[i];
-        if (v !== null) t = (t === null ? 0 : t) + v;
-      }
-      return t;
-    }
     /* THE TOP ROW, AND THERE ARE TWO OF THEM.
 
        Rudy's order, 2026-12-23. A client who buys purchases from us opens on
@@ -968,44 +885,42 @@
        ROAS is recomputed from the period's own totals rather than averaged
        across its days - see meta_purchase_roas_return_on_ad_spend in
        DERIVED_COLUMNS for why that distinction is not pedantry. */
+    function card(label, value) { return { label: label, value: value }; }
+
     var cards = [];
     if (has("meta", "spend") || has("google_ads", "spend")) {
-      cards.push(pair("Amount spent", spend, prevSum(pm("meta", "spend"), pm("google_ads", "spend")), moneyExact));
+      cards.push(card("Amount spent", moneyExact(spend)));
     }
 
     if (clientType() === "ecommerce") {
       if (has("meta", "conversion_value") || has("google_ads", "conversion_value")) {
-        cards.push(pair("Purchase value", value,
-          prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value")), moneyExact));
+        cards.push(card("Purchase value", moneyExact(value)));
       }
       /* Built from the two totals, not read from a ROAS column, so that a
          period spanning several days is the period's revenue over the
          period's spend. No spend means no ratio, not a division by zero. */
       if (spend > 0 && value > 0) {
-        var prevSpend = prevSum(pm("meta", "spend"), pm("google_ads", "spend"));
-        var prevValue = prevSum(pm("meta", "conversion_value"), pm("google_ads", "conversion_value"));
-        cards.push(pair("ROAS", value / spend,
-          (prevSpend > 0 && prevValue !== null) ? prevValue / prevSpend : null,
-          function (n) { return exact(n, 2) + "x"; }));
+        cards.push(card("ROAS", exact(value / spend, 2) + "x"));
       }
     } else {
       if (has("meta", "leads") || has("google_ads", "leads")) {
-        cards.push(pair("Leads", leads, prevSum(pm("meta", "leads"), pm("google_ads", "leads")), countExact));
+        cards.push(card("Leads", countExact(leads)));
       }
       /* Cost per lead over the whole period, for the same reason ROAS is:
          the mean of several days' costs per lead is not the period's. */
       if (spend > 0 && leads > 0) {
-        var pSpend = prevSum(pm("meta", "spend"), pm("google_ads", "spend"));
-        var pLeads = prevSum(pm("meta", "leads"), pm("google_ads", "leads"));
-        cards.push(pair("Cost per lead", spend / leads,
-          (pLeads > 0 && pSpend !== null) ? pSpend / pLeads : null,
-          function (n) { return moneyExact(n); }));
+        cards.push(card("Cost per lead", moneyExact(spend / leads)));
       }
     }
-    if (has("gbp", "calls")) cards.push(pair("GBP calls", m("gbp", "calls"), pm("gbp", "calls"), countExact));
-    if (has("organic", "engagements")) cards.push(pair("Organic engagements", m("organic", "engagements"), pm("organic", "engagements"), countExact));
-    if (has("seo", "keywords_top10")) cards.push(pair("Keywords in top 10", m("seo", "keywords_top10"), pm("seo", "keywords_top10"), countExact));
-    renderKpis(kpiHost, cards);
+    if (has("gbp", "calls")) cards.push(card("GBP calls", countExact(m("gbp", "calls"))));
+    if (has("organic", "engagements")) cards.push(card("Organic engagements", countExact(m("organic", "engagements"))));
+    if (has("seo", "keywords_top10")) cards.push(card("Keywords in top 10", countExact(m("seo", "keywords_top10"))));
+
+    /* THE MAIN THREE, the size they are on every other page. Rudy asked for a
+       headline trio per page; the Overview was rendering all of its cards at
+       one size, so the three that matter sat level with "GBP calls". */
+    renderKpis(mainHost, cards.slice(0, 3));
+    renderKpis(kpiHost, cards.slice(3));
 
     /* compact per-channel blocks */
     if (chanHost) {
@@ -1698,11 +1613,12 @@
   var SOURCE_KEY = { meta: "meta_ads", google_ads: "google_ads", gbp: "gbp",
                      seo: "seo", organic: "social", website: "website" };
 
-  /* weeklyDelta and WEEKLY_LOWER_IS_BETTER lived here. They built the
-     up/down chip on every channel metric, which Rudy asked to be removed on
-     2026-12-23: on a card you are being invited to click, a coloured badge
-     saying something else is the loudest thing on it. The Overview still
-     compares periods, through computeDelta, where it reads properly. */
+  /* weeklyDelta, WEEKLY_LOWER_IS_BETTER and computeDelta lived here and in
+     the overview block. They built the up/down chip, which Rudy asked to be
+     removed on 2026-12-23: on a card you are being invited to click, a
+     coloured badge saying something else is the loudest thing on it. The
+     Overview kept its own copy for a while longer and has now lost it too,
+     which is what let loadPeriod stop fetching a second period. */
 
   /* "service" unless the client row says otherwise, so a client whose row
      predates business_type is never shown a revenue headline built from
@@ -1744,7 +1660,7 @@
     };
   }
 
-  function weeklyPayload(platform, row, history, prevRow) {
+  function weeklyPayload(platform, row, history) {
     var def = WEEKLY_METRICS[platform];
     if (!def || !row) return null;
     def = forType(def);
@@ -1881,17 +1797,45 @@
       });
     }
 
+    /* EVERY METRIC, UNDER THE HEADINGS THE CARDS USE.
+
+       This was one flat run of rows. On Search Console that put seven metrics
+       in a column with nothing to say which belonged to Google's blue links
+       and which to its AI answers, and on Meta it ran to thirty-odd rows of
+       undifferentiated list. Where the view defines groups - the same ones
+       that split the cards above - the table now follows them, and anything
+       outside a group falls to the end under its own heading.
+
+       chartLabel still wins over label where a metric has one, so a row reads
+       on its own even when its heading is scrolled off. */
+    var metricRows = [];
+    function metricRow(k) {
+      return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
+               v: fmtMetric(colNum(row, k.col), k.fmt) };
+    }
+    if (def.groups && def.groups.length) {
+      var placed = {};
+      def.groups.forEach(function (g) {
+        var inGroup = present.filter(function (k) { return g.cols.indexOf(k.col) !== -1; });
+        if (!inGroup.length) return;
+        inGroup.forEach(function (k) { placed[k.col] = true; });
+        metricRows.push({ group: g.title });
+        inGroup.forEach(function (k) { metricRows.push(metricRow(k)); });
+      });
+      var rest = present.filter(function (k) { return !placed[k.col]; });
+      if (rest.length) {
+        /* Only worth a heading of its own if something came before it. */
+        if (metricRows.length) metricRows.push({ group: "Everything else" });
+        rest.forEach(function (k) { metricRows.push(metricRow(k)); });
+      }
+    } else {
+      metricRows = present.map(metricRow);
+    }
+
     tables.push({
       title: "Every metric for this period",
       columns: [{ key: "m", label: "Metric" }, { key: "v", label: "Value", align: "num" }],
-      /* chartLabel, not label. On a channel split into sections the card says
-         "Clicks" under a heading that supplies the rest, but this table has no
-         headings - it listed Clicks and Impressions twice over with nothing to
-         tell the Google rows from the AI ones. */
-      rows: present.map(function (k) {
-        return { m: (k.chartLabel || k.label) + (k.snapshot ? " (as at capture)" : ""),
-                 v: fmtMetric(colNum(row, k.col), k.fmt) };
-      })
+      rows: metricRows
     });
 
     return { summary: { cards: cards, metrics: metrics }, kpis: kpis, groups: groups,
@@ -2652,60 +2596,24 @@
     /* Record it straight away, so a refresh at any moment comes back here. */
     writeHash();
     reports = {};
-    prevReports = {};
-    prevComparable = false;
-    prevLabel = "";
     if (!p) { renderAll(); return Promise.resolve(); }
 
     /* The period before this one, for automatic deltas. `periods` is newest
        first, so the previous period is the next entry. */
-    var idx = -1;
-    for (var i = 0; i < periods.length; i++) {
-      if (periods[i].start === p.start && periods[i].end === p.end) { idx = i; break; }
-    }
-    var prev = (idx >= 0 && idx + 1 < periods.length) ? periods[idx + 1] : null;
-
-    /* History is monthly; going forward reporting is two-weekly. Comparing a
-       14-day period against a 30-day one would show a ~50% "drop" that is
-       nothing but the calendar. Only compare periods of a similar length, and
-       otherwise show no delta at all rather than a misleading one. */
-    if (prev) {
-      var dn = periodDays(p), dp = periodDays(prev);
-      prevComparable = !!(dn && dp && Math.abs(dn - dp) <= Math.max(dn, dp) * 0.25);
-      prevLabel = prev.label;
-    }
-
     /* A period that came from the collectors is built from the row we already
-       hold - no extra round trip, and the previous week is right there too. */
-    /* beforePrevRow is only there so the PREVIOUS period's own panels can
-       show a delta of their own; it is the period before the previous one. */
-    var row = null, prevRow = null, beforePrevRow = null;
-    var history = [], prevHistory = [], haveRow = false;
+       hold, with no extra round trip. */
+    var row = null;
+    var history = [], haveRow = false;
 
     if (p.range) {
       /* A CHOSEN RANGE, folded out of the daily rows on the spot.
-
-         The period before it is the same number of days ending the day
-         before it starts, which is what "vs prev" has to mean for a
-         comparison to be fair: thirty days against thirty, not against a
-         calendar month that happens to be thirty-one.
 
          The chart gets the DAYS, not folded weeks, so ninety days is ninety
          points and the client can see the shape of it. That is the part of
          Ads Manager this was missing. */
       row = foldRange(p.start, p.end);
       if (row) {
-        var span = daysBetween(p.start, p.end);
-        var prevEnd = shiftDay(p.start, -1);
-        var prevStart = shiftDay(prevEnd, -(span - 1));
-        prevRow = foldRange(prevStart, prevEnd);
         history = daysIn(p.start, p.end);
-        prevHistory = prevRow ? daysIn(prevStart, prevEnd) : [];
-        /* Said in full, because the presets are a menu now and the entry
-           under this one in the list is not the window being compared. */
-        prevLabel = fmtRange(prevStart, prevEnd);
-        var beforeEnd = shiftDay(prevStart, -1);
-        beforePrevRow = foldRange(shiftDay(beforeEnd, -(span - 1)), beforeEnd);
         haveRow = true;
       }
     } else if (p.week) {
@@ -2715,11 +2623,8 @@
       }
       if (at !== -1) {
         row = metricWeeks[at];
-        prevRow = metricWeeks[at + 1] || null;
         /* Oldest-first, ending at the selected week. */
         history = metricWeeks.slice(at, at + 8).slice().reverse();
-        prevHistory = prevRow ? metricWeeks.slice(at + 1, at + 9).slice().reverse() : [];
-        beforePrevRow = metricWeeks[at + 2] || null;
         haveRow = true;
       }
     }
@@ -2730,7 +2635,7 @@
           if (!hasSection(platform)) return;
           var def = WEEKLY_METRICS[platform];
           var win = def.window || ["period_start", "period_end"];
-          var payload = weeklyPayload(platform, row, history, prevRow);
+          var payload = weeklyPayload(platform, row, history);
           if (payload) {
             reports[platform] = {
               platform: platform,
@@ -2748,41 +2653,20 @@
               refreshed_at: null
             };
           }
-          var prevPayload = prevRow ? weeklyPayload(platform, prevRow, prevHistory, beforePrevRow) : null;
-          if (prevPayload) {
-            prevReports[platform] = {
-              platform: platform, payload: prevPayload,
-              period_start: prevRow[win[0]] || prevRow.period_start,
-              period_end: prevRow[win[1]] || prevRow.period_end
-            };
-          }
         });
-        /* A PREVIOUS PERIOD IS ONLY A COMPARISON IF IT IS THE SAME SIZE.
-
-           The window before a range is always asked for at the same length,
-           but history runs out: ask for the fourteen days before a fourteen
-           day range and you may get five, because that is all that was ever
-           collected. Showing "down 64%" against five days would be a
-           fabrication. Same tolerance as the list-neighbour check above. */
-        if (prevRow) {
-          var dNow = row.days_counted || 1, dPrev = prevRow.days_counted || 0;
-          prevComparable = Math.abs(dNow - dPrev) <= Math.max(dNow, dPrev) * 0.25;
-        } else {
-          prevComparable = false;
-        }
         weeklyRowForNotes = row;
         renderAll();
         return Promise.resolve();
       }
     }
 
+    /* ONE PERIOD, ONE FETCH. The second round trip here loaded the period
+       before this one, and the only thing it fed was the up-or-down chip on
+       the Overview cards. Rudy had those removed, so changing the date is now
+       a single query. */
     return fetchPeriod(p).then(function (cur) {
       reports = cur;
-      if (!prev || !prevComparable) { renderAll(); return; }
-      return fetchPeriod(prev).then(function (pr) {
-        prevReports = pr;
-        renderAll();
-      });
+      renderAll();
     });
   }
   /* ================================================================== *
