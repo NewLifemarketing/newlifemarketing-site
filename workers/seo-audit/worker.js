@@ -49,6 +49,47 @@
 const MAX_PAGES = 20;          // see the subrequest ceiling above
 const CONCURRENCY = 6;
 const FETCH_TIMEOUT_MS = 6000;
+
+/* THE FULL CRAWL, AND WHY IT CAN NEVER BE REACHED FROM THE PUBLIC ENDPOINT.
+ *
+ * Everything above is the free plan's ceiling, and it binds only inside a
+ * Worker. The same `audit()` run from Node has no subrequest limit at all, so
+ * seo-system imports this file and calls it with `{ full: true }`: every
+ * sitemap the site declares, then every internal link on every page read,
+ * until nothing new turns up. That is the nightly audit sales calls from, and
+ * a sales rep repeating "we read 20 of your 143 pages" is not a talk track.
+ *
+ * One crawler, two hosts. Writing a second crawler for the nightly run would
+ * put two readers on one website, and two readers disagree inside a fortnight.
+ *
+ * The HTTP handler never passes options through, so a visitor cannot ask the
+ * Worker for a full crawl and spend the subrequest ceiling on one request. */
+let LIMITS = { maxPages: MAX_PAGES, sitemapBudget: 3, follow: false, timeoutMs: FETCH_TIMEOUT_MS, retry: false };
+function limitsFor(opts) {
+  if (!opts || !opts.full) {
+    return { maxPages: MAX_PAGES, sitemapBudget: SITEMAP_FETCH_BUDGET, follow: false, timeoutMs: FETCH_TIMEOUT_MS, retry: false };
+  }
+  return {
+    /* A bound on run time, not a sample. Reaching it sets `capped` exactly
+     * as the 20-page cap does, so a report can never read a truncated full
+     * crawl as a complete one. */
+    maxPages: Number(opts.maxPages) > 0 ? Number(opts.maxPages) : 20000,
+    sitemapBudget: Number(opts.sitemapBudget) > 0 ? Number(opts.sitemapBudget) : 500,
+    follow: opts.follow !== false,
+    timeoutMs: Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : 15000,
+    /* A timeout or a 5xx is the network's answer, not the site's. Asked once
+     * more before it is recorded, because "this page is broken" is a claim a
+     * sales rep will repeat to the owner. */
+    retry: true,
+    /* A bound on wall time for an unattended run. Reaching it sets `capped`,
+     * like the page bound, so it can never read as a complete crawl. */
+    maxSeconds: Number(opts.maxSeconds) > 0 ? Number(opts.maxSeconds) : 0,
+    onProgress: typeof opts.onProgress === 'function' ? opts.onProgress : null,
+  };
+}
+/* Files that are not pages. A link to a PDF is not a page to grade, and
+ * assessing one reports a blank page with no title. */
+const NOT_A_PAGE = /\.(pdf|jpe?g|png|gif|webp|avif|svg|ico|bmp|tiff?|zip|rar|7z|gz|docx?|xlsx?|pptx?|csv|mp4|mov|webm|mp3|wav|m4a|ics|xml|txt|css|js|json|woff2?|ttf|eot)$/i;
 const UA = 'NewLifeSEOAudit/1.0 (+https://newlifemarketing.ca/seo-audit/)';
 
 /* ---------------------------------------------------------------------------
@@ -354,10 +395,49 @@ function normaliseTarget(raw) {
 }
 
 let SUBREQ = 0;
+/* BEING TOLD TO SLOW DOWN, AND DOING IT.
+ *
+ * Shopify answers 429 once a crawl passes its rate limit, and keeps
+ * answering it to every request until the crawl backs off. One retry after
+ * five seconds was not backing off: on a 1,335-page card shop 694 pages came
+ * back 429 and the audit read under half the store (2026-12-29). So a 429
+ * slows the WHOLE crawl, not just the request that got it: every worker waits
+ * out Retry-After (or a doubling pause), and requests are spaced from then on.
+ * The crawl gets slower and finishes; it does not get faster and fail. */
+const THROTTLE = { until: 0, spacing: 0 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function get(url, accept) {
+  if (!LIMITS.retry) return getOnce(url, accept);
+  let r;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    r = await getOnce(url, accept);
+    if (attempt) r.retried = true;
+    if (r.status === 429) {
+      const ra = Number(r.retryAfter);
+      const secs = Math.min(90, ra > 0 ? ra : 5 * 2 ** attempt);
+      THROTTLE.until = Math.max(THROTTLE.until, Date.now() + secs * 1000);
+      THROTTLE.spacing = Math.min(3000, Math.max(400, THROTTLE.spacing * 2));
+      continue;
+    }
+    if ((r.status === 0 || r.status >= 500) && attempt < 1) { await sleep(1500); continue; }
+    return r;
+  }
+  return r;
+}
+
+/* A response with no headers object is a test stub, not a site; reading it
+ * must not turn a good fetch into status 0. */
+const header = (res, name) => (res && res.headers && typeof res.headers.get === 'function' ? res.headers.get(name) || '' : '');
+
+async function getOnce(url, accept) {
+  if (LIMITS.retry) {
+    while (Date.now() < THROTTLE.until) await sleep(Math.min(1000, THROTTLE.until - Date.now()));
+    if (THROTTLE.spacing) await sleep(THROTTLE.spacing);
+  }
   SUBREQ++;
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), LIMITS.timeoutMs);
   try {
     const res = await fetch(url, {
       redirect: 'follow',
@@ -365,7 +445,12 @@ async function get(url, accept) {
       headers: { 'User-Agent': UA, Accept: accept || 'text/html,*/*' },
     });
     const text = res.ok ? await res.text() : '';
-    return { ok: res.ok, status: res.status, url: res.url, text };
+    return {
+      ok: res.ok, status: res.status, url: res.url, text,
+      type: header(res, 'content-type'),
+      robots: header(res, 'x-robots-tag'),
+      retryAfter: header(res, 'retry-after'),
+    };
   } catch (e) {
     return { ok: false, status: 0, url, text: '', why: String(e && e.message || e).slice(0, 120) };
   } finally { clearTimeout(t); }
@@ -440,7 +525,9 @@ function pickForCatalogue(urls, budget, flat) {
   return picked.slice(0, budget);
 }
 
-async function audit(target, env, declaredRaw) {
+async function audit(target, env, declaredRaw, opts) {
+  LIMITS = limitsFor(opts);
+  THROTTLE.until = 0; THROTTLE.spacing = 0;
   SVC_DROPPED = [];
   MAP_TRIES = [];
   BRAND_FROM_HOST = String(target.hostname).replace(/^www\./i, '').split('.')[0] || '';
@@ -537,7 +624,7 @@ async function audit(target, env, declaredRaw) {
    * floors. The report prints "6,000+" rather than "6,000", because the
    * estate's own rule says missing data may not become a number. */
   const discoveredExact = censusComplete;
-  const capped = urls.length > MAX_PAGES;
+  let capped = urls.length > LIMITS.maxPages;
   /* EVERY URL THE SITE HAS, as paths, kept whole. Two different questions are
    * being answered here and only one of them is expensive:
    *
@@ -563,7 +650,10 @@ async function audit(target, env, declaredRaw) {
     ? (declared === 'ecommerce' || declared === 'hybrid')
     : shape.is_catalogue;
 
-  urls = asCatalogue ? pickForCatalogue(urls, MAX_PAGES, shape.flat) : urls.slice(0, MAX_PAGES);
+  /* A full crawl reads everything, so there is nothing to choose between and
+   * the catalogue sampler is not needed. */
+  urls = LIMITS.follow ? urls.slice()
+    : asCatalogue ? pickForCatalogue(urls, LIMITS.maxPages, shape.flat) : urls.slice(0, LIMITS.maxPages);
   // The home page is the one URL that must be in every crawl.
   const homeIn = urls.some((u) => { try { return new URL(u).pathname.replace(/\/+$/, '') === ''; } catch { return false; } });
   if (!homeIn) urls.unshift(origin + '/');
@@ -573,16 +663,127 @@ async function audit(target, env, declaredRaw) {
    * own words, and a parsed page summary has thrown that away. */
   let homeHtml = first.ok ? first.text : '';
   let hubHtml = '';
-  const pages = await mapLimit(urls, CONCURRENCY, async (u) => {
+  /* FOLLOWING LINKS, ON A FULL CRAWL ONLY. Every page read hands over its
+   * internal links, and any not already known join the queue. Each new URL
+   * remembers the first page that linked to it, so a dead one can be reported
+   * as "this page links to a page that does not exist" with both ends named,
+   * which is a thing an owner can check in ten seconds. */
+  const known = new Set(urls.map(urlKey));
+  const initial = new Set(known);
+  const linkedFrom = new Map();
+  const landed = new Set();
+  const assets = [];
+  const harvest = (from, html) => {
+    if (!LIMITS.follow) return;
+    for (const m of strip(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["']/gi)) {
+      let abs;
+      try { abs = new URL(decode(m[1]), origin + from).toString().split('#')[0]; } catch { continue; }
+      /* query strings are dropped by urlKey anyway; dropping them here keeps
+       * the Shopify rewrite below working on a clean path. */
+      if (!/^https?:/i.test(abs) || !sameSite(abs, origin)) continue;
+      let pn;
+      try { pn = new URL(abs).pathname; } catch { continue; }
+      if (NOT_A_PAGE.test(pn) || kindOf(pn, shape.flat) === 'transaction') continue;
+      /* Cloudflare's own endpoints. /cdn-cgi/l/email-protection is the link
+       * its email obfuscation writes into the page; it 404s to a crawler and
+       * works in a browser, so following it reports a broken link that is not
+       * one. Measured on a real prospect, 2026-12-29. */
+      if (/^\/cdn-cgi\//i.test(pn)) continue;
+      /* CRAWL TRAPS, AND THE ONE PLATFORM WHOSE TRAP IS UNAMBIGUOUS. Shopify
+       * serves every product at /products/<p> AND at
+       * /collections/<c>/products/<p> for every collection it sits in, and
+       * every tag filter at /collections/<c>/<tag>. Followed literally, a
+       * 700-product shop became an open-ended crawl. The first is the same
+       * page (Shopify's own canonical says so) and is read once at its real
+       * address; the second is a filtered view, not a page, unless the
+       * sitemap lists it. */
+      const shop = pn.match(/^\/collections\/[^/]+\/products\/([^/]+)\/?$/i);
+      if (shop) abs = origin + '/products/' + shop[1];
+      else if (/^\/collections\/[^/]+\/[^/]+\/?$/i.test(pn) && !initial.has(urlKey(abs))) continue;
+      const k = urlKey(abs);
+      if (!linkedFrom.has(k)) linkedFrom.set(k, from);
+      if (known.has(k)) continue;
+      known.add(k);
+      queue.push(k);
+    }
+  };
+  const readOne = async (u) => {
     // The homepage is already in hand from the origin resolution above. Fetching
     // it twice would spend a subrequest to learn nothing.
-    if (path(u) === '/' && homeHtml) return assess('/', homeHtml);
+    if (path(u) === '/' && homeHtml) { landed.add(urlKey(origin + '/')); harvest('/', homeHtml); return assess('/', homeHtml); }
     const res = await get(u);
-    if (!res.ok || !res.text) return { url: path(u), status: res.status, error: true, why: res.why };
+    if (!res.ok || !res.text) return { url: path(u), status: res.status, error: true, why: res.why, retried: !!res.retried };
+    if (LIMITS.follow) {
+      /* Two URLs that redirect to one page are one page, read once. */
+      const lk = urlKey(res.url || u);
+      if (landed.has(lk)) return { url: path(u), duplicate_of: path(res.url), skip: true };
+      landed.add(lk);
+      if (res.type && !/html/i.test(res.type)) { assets.push(path(u)); return { url: path(u), skip: true, asset: true }; }
+      if (res.url && !sameSite(res.url, origin)) return { url: path(u), skip: true, offsite: res.url };
+    }
     if (path(u) === '/') homeHtml = res.text;
     if (HUB_PATH.test(path(u))) hubHtml = res.text;
-    return assess(path(u), res.text);
-  });
+    const a = assess(path(u), res.text);
+    /* A PAGE THAT NAMES ANOTHER AS CANONICAL IS A COPY OF IT. Its links are
+     * the original's links, so harvesting them again is how a crawl walks
+     * into a trap; and reporting two pages that "share a title" when one
+     * declares itself a copy of the other is reporting the fix as a fault.
+     * The original is queued instead, and the copy is marked. */
+    let canon = null;
+    if (LIMITS.follow && a.tech && a.tech.canonical) {
+      try {
+        const c = new URL(a.tech.canonical, res.url || u).toString();
+        if (sameSite(c, origin) && urlKey(c) !== urlKey(res.url || u)) canon = c;
+      } catch { /* a malformed canonical is just ignored */ }
+    }
+    if (canon) {
+      a.canonical_to = path(canon);
+      const ck = urlKey(canon);
+      if (!known.has(ck)) { known.add(ck); queue.push(ck); }
+    } else {
+      harvest(path(res.url || u), res.text);
+    }
+    if (res.robots) a.x_robots = res.robots.toLowerCase();
+    if (res.url && urlKey(res.url) !== urlKey(u)) a.redirected_to = path(res.url);
+    return a;
+  };
+  const queue = urls.map(urlKey);
+  let pages = [];
+  let fetched = 0;
+  const t0 = Date.now();
+  while (queue.length && fetched < LIMITS.maxPages
+    && !(LIMITS.maxSeconds && (Date.now() - t0) / 1000 > LIMITS.maxSeconds)) {
+    if (LIMITS.onProgress) LIMITS.onProgress({ fetched, queued: queue.length, known: known.size });
+    const batch = queue.splice(0, Math.min(queue.length, LIMITS.maxPages - fetched, LIMITS.follow ? 60 : queue.length));
+    fetched += batch.length;
+    pages.push(...await mapLimit(batch, CONCURRENCY, readOne));
+  }
+  if (LIMITS.follow) {
+    capped = queue.length > 0;
+    FULL_SKIPPED = pages.filter((p) => p.skip).length;
+    pages = pages.filter((p) => !p.skip);
+    for (const p of pages) if (p.error) p.linked_from = linkedFrom.get(urlKey(origin + p.url)) || null;
+    /* What the links found that the sitemap did not list. Only meaningful
+     * when a sitemap was actually read; a site with none has every page here. */
+    const added = [...known].filter((k) => !initial.has(k));
+    for (const k of added) { try { const pn = new URL(k).pathname; if (!sitemap.includes(pn)) sitemap.push(pn); } catch { /* skip */ } }
+    FULL = {
+      mode: 'full',
+      links_followed: true,
+      queued_unread: queue.length,
+      not_in_sitemap: mapUrls.length >= 2
+        ? pages.filter((p) => !p.error && !initial.has(urlKey(origin + p.url))).map((p) => p.url)
+        : null,
+      assets_skipped: assets.length,
+      /* Whether the site told us to slow down. A crawl that finished under a
+       * throttle is fine; one that still has 429s in `unreadable` is not
+       * complete, and the notes say so. */
+      throttled: THROTTLE.spacing > 0,
+      rate_limited: pages.filter((p) => p.error && p.status === 429).length,
+    };
+  } else {
+    FULL = { mode: 'sample', links_followed: false };
+  }
 
   const good = pages.filter((p) => !p.error);
   /* THE RULES PROPOSE, THE MODEL DISPOSES.
@@ -644,6 +845,16 @@ async function audit(target, env, declaredRaw) {
   }
 
   const grid = labels ? gridFromLabels(labels) : detectGrid(good, homeHtml, sitemap, hubHtml, read, pre, linkText);
+
+  /* A SERVICES FOLDER BEATS THE MODEL. When a site files its services under
+   * /services/<name>/, the site has said what its services are, in its own
+   * structure, and no reading of the prose can know better. The labeller
+   * overrode it anyway: on our own site, eleven real services under
+   * /services/ came back as "Demand Generation, Paid Ads, Google Ads, Ads"
+   * (2026-12-29), while the markup rules, with no model at all, read all
+   * eleven correctly. The model still supplies areas and the services of a
+   * site that has no such folder; where it agrees, its page match is kept. */
+  if (labels) preferServicesTree(grid, pre, linkText);
 
   if (labels && read) {
     const seen = new Set(grid.areas.map((a) => a.slug));
@@ -716,8 +927,13 @@ async function audit(target, env, declaredRaw) {
     crawled: good.length,
     failed: pages.length - good.length,
     capped,
-    cap: MAX_PAGES,
-    discovered,
+    cap: LIMITS.maxPages,
+    crawl: FULL,
+    /* On a full crawl every known URL was either read, failed, or turned out
+     * to be a redirect twin, a file or an off-site hop; those last three are
+     * not pages and are not counted as ones. Unread URLs left in a capped
+     * queue are counted, because they exist. */
+    discovered: LIMITS.follow ? known.size - FULL_SKIPPED : discovered,
     /* False means `discovered`, and every structural count below it, is a
      * FLOOR. Printing it as a total is how one site was reported at 6,464
      * pages on one run and 326 on the next, an hour apart. */
@@ -742,7 +958,10 @@ async function audit(target, env, declaredRaw) {
     /* The pages that could not be read, with their status. Silent drops are
      * what let 17 failed fetches read as "nine towns you never built". */
     subrequests: SUBREQ,
-    unreadable: pages.filter((p) => p.error).map((p) => ({ url: p.url, status: p.status, why: p.why })),
+    unreadable: pages.filter((p) => p.error).map((p) => ({
+      url: p.url, status: p.status, why: p.why,
+      ...(LIMITS.follow ? { linked_from: p.linked_from || null, retried: !!p.retried } : {}),
+    })),
     footer_nap: good.some((p) => p.footer_nap),
     nap: {
       name: good.some((p) => p.nap && p.nap.name),
@@ -750,6 +969,9 @@ async function audit(target, env, declaredRaw) {
       phone: good.some((p) => p.nap && p.nap.phone),
     },
     services: grid.services,
+    /* What the model said, kept when the services folder overruled it, so a
+     * disagreement can be seen rather than silently resolved. */
+    ...(grid.services_from_model ? { services_from_model: grid.services_from_model } : {}),
     areas: areasOut,
     pages: good,
   };
@@ -809,7 +1031,7 @@ async function fromSitemaps(origin) {
     if (seen.has(m)) continue;
     /* Out of budget is not the same as read, and the difference is the whole
      * point of this function now. */
-    if (spent >= SITEMAP_FETCH_BUDGET) { truncated = true; break; }
+    if (spent >= LIMITS.sitemapBudget) { truncated = true; break; }
     seen.add(m);
     const r = await get(m, 'application/xml,text/xml');
     spent += 1;
@@ -823,7 +1045,7 @@ async function fromSitemaps(origin) {
       declared += locs.length - 1;   // the index itself is not a page list
       for (const child of locs) {
         if (seen.has(child)) continue;
-        if (spent >= SITEMAP_FETCH_BUDGET) { truncated = true; break; }
+        if (spent >= LIMITS.sitemapBudget) { truncated = true; break; }
         seen.add(child);
         const c = await get(child, 'application/xml,text/xml');
         spent += 1;
@@ -892,12 +1114,16 @@ const path = (u) => { try { const x = new URL(u); return x.pathname.replace(/\/?
 const sameSite = (u, origin) => { try { return new URL(u).host.replace(/^www\./, '') === new URL(origin).host.replace(/^www\./, ''); } catch { return false; } };
 /* `https://x.ca` and `https://x.ca/` are one page, and both were being
  * crawled -- the home page appeared twice in the first real run. */
+const urlKey = (u) => {
+  try { const x = new URL(u); x.hash = ''; x.search = ''; x.pathname = x.pathname.replace(/\/+$/, '') || '/'; return x.toString(); }
+  catch { return u; }
+};
+let FULL = null;
+let FULL_SKIPPED = 0;
 const dedupe = (a) => {
   const seen = new Set(); const out = [];
   for (const u of a) {
-    let k;
-    try { const x = new URL(u); x.hash = ''; x.search = ''; x.pathname = x.pathname.replace(/\/+$/, '') || '/'; k = x.toString(); }
-    catch { k = u; }
+    const k = urlKey(u);
     if (seen.has(k)) continue;
     seen.add(k); out.push(k);
   }
@@ -957,6 +1183,30 @@ function assess(p, html) {
 
   const imgs = [...clean.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
   const alts = imgs.map((i) => attr(i, 'alt'));
+
+  /* THE TECHNICAL FACTS, READ RAW AND JUDGED ELSEWHERE. Each is something a
+   * person can confirm by viewing the page source, which is the bar for
+   * anything a sales rep may say on a call. An EMPTY alt is correct for a
+   * decorative image, so only a missing attribute is counted. */
+  const robotsTag = clean.match(/<meta\b[^>]*name\s*=\s*["'](?:robots|googlebot)["'][^>]*>/i);
+  const canonTag = clean.match(/<link\b[^>]*rel\s*=\s*["']canonical["'][^>]*>/i);
+  const schemaTypes = [...new Set([...String(html).matchAll(/"@type"\s*:\s*(\[[^\]]*\]|"[^"]+")/g)]
+    .flatMap((m) => m[1].replace(/[\[\]"]/g, '').split(',').map((x) => x.trim()).filter(Boolean)))];
+  const tech = {
+    robots: robotsTag ? String(attr(robotsTag[0], 'content') || '').toLowerCase() : '',
+    canonical: canonTag ? String(attr(canonTag[0], 'href') || '') : '',
+    viewport: /<meta\b[^>]*name\s*=\s*["']viewport["']/i.test(clean),
+    lang: (clean.match(/<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/i) || [])[1] || '',
+    schema: schemaTypes.slice(0, 20),
+    images: imgs.length,
+    images_no_alt: alts.filter((a) => a === null).length,
+    /* Which images, so one logo missing its alt on every page reads as one
+     * image and not as forty. */
+    images_no_alt_src: [...new Set(imgs.filter((i, n) => alts[n] === null)
+      .map((i) => attr(i, 'src') || attr(i, 'data-src') || '').filter(Boolean))].slice(0, 20),
+    title_length: title.length,
+    meta_length: meta.length,
+  };
 
   /* NO <footer> TAG IS NOT NO FOOTER. A landscaper's site scored 0/3 with its
    * phone number plainly on the page, because this read the <footer> ELEMENT
@@ -1035,6 +1285,7 @@ function assess(p, html) {
     footer_nap: slots.footer_nap,
     // The three parts on their own, so the report can say WHICH is missing.
     nap: { name: hasName, address: hasPostal, phone: hasPhone },
+    tech,
   };
 }
 
@@ -2293,4 +2544,29 @@ const titleise = (s) => String(s).replace(/[-_]+/g, ' ')
  * call, and the only way to find out what it chose was to run a real crawl
  * against a real site. test-sampling.mjs exercises them directly.
  * ------------------------------------------------------------------------ */
-export { pathKind, kindOf, census, spread, pickForCatalogue, fromSitemaps };
+
+/* A SERVICES FOLDER BEATS THE MODEL. See the call site in audit(). Pulled out
+ * so test-services-tree.mjs can hold it: the model's answer varies run to run,
+ * and a rule that only applies behind a live model call is a rule nothing can
+ * check. Mutates and returns `grid`. */
+function preferServicesTree(grid, pre, linkText) {
+  const tree = ((pre && pre.services) || []).filter((x) => x.from === 'services tree');
+  if (tree.length < 2) return grid;
+  const kn = (n) => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const byName = new Map(grid.services.map((x) => [kn(x.name), x]));
+  grid.services_from_model = grid.services.map((x) => x.name);
+  const byOwn = new Map();
+  for (const x of grid.services) {
+    if (!x.own) continue;
+    const seg = String(x.own).replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').filter(Boolean).pop();
+    if (seg && !byOwn.has(seg)) byOwn.set(seg, x);
+  }
+  grid.services = tree.map((x) => {
+    const m = byOwn.get(x.slug) || byName.get(kn(x.name)) || {};
+    const name = (linkText && linkText.get(x.slug)) || m.name || x.name;
+    return { ...x, name, own: x.own || m.own || null };
+  });
+  return grid;
+}
+
+export { preferServicesTree, pathKind, kindOf, census, spread, pickForCatalogue, fromSitemaps, audit, normaliseTarget, assess };
