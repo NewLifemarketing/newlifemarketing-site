@@ -474,7 +474,9 @@
       if (!sb) { rMsg(NOT_CONFIGURED_MSG); return; }
       var pw = resetForm.querySelector("[name=password]").value;
       var pw2 = resetForm.querySelector("[name=confirm]").value;
-      if (pw.length < 8) { rMsg("Use at least 8 characters."); return; }
+      /* Six is Supabase's own floor and the lowest this can go; it will
+         refuse anything shorter itself. Matches the admin console. */
+      if (pw.length < 6) { rMsg("Use at least 6 characters."); return; }
       if (pw !== pw2) { rMsg("Passwords don't match."); return; }
       sb.auth.updateUser({ password: pw }).then(function (res) {
         if (res.error) {

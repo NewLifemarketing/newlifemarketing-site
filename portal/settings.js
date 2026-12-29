@@ -105,7 +105,8 @@
       /* Asked twice because a password you cannot see is a password you can
          mistype, and the next thing that happens is being locked out. */
       if (a !== b) { say(msg, "Those two do not match.", "bad"); return; }
-      if (a.length < 8) { say(msg, "Use at least 8 characters.", "bad"); return; }
+      /* Supabase's own floor, and the lowest this can go. */
+      if (a.length < 6) { say(msg, "Use at least 6 characters.", "bad"); return; }
       say(msg, "Changing…");
       ctx.sb.auth.updateUser({ password: a }).then(function (r) {
         if (r.error) { say(msg, r.error.message, "bad"); return; }
