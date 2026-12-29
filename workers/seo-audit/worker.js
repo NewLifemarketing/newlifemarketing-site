@@ -595,7 +595,13 @@ async function audit(target, env, declaredRaw, opts) {
    * too, and a louder one. */
   const censusComplete = fromMap.complete && source !== 'links';
 
-  urls = dedupe(urls).filter((u) => sameSite(u, origin));
+  /* One site, one address for each page. A sitemap written as http:// on a
+   * site that now answers on https:// (or with www, or without) named every
+   * page twice, so each was read twice, counted as two pages sharing a title,
+   * and reported missing from its own sitemap (muskokahydrovac.com,
+   * 2026-12-29). Every same-site URL moves onto the origin the homepage
+   * actually answered on before anything is compared. */
+  urls = dedupe(urls.map((u) => onOrigin(u, origin))).filter((u) => sameSite(u, origin));
 
   /* PRIORITISE BEFORE CAPPING. A sitemap is usually alphabetical, so slicing
    * the first 40 spent them on /about/ and /blog/* and never reached
@@ -681,6 +687,7 @@ async function audit(target, env, declaredRaw, opts) {
       /* query strings are dropped by urlKey anyway; dropping them here keeps
        * the Shopify rewrite below working on a clean path. */
       if (!/^https?:/i.test(abs) || !sameSite(abs, origin)) continue;
+      abs = onOrigin(abs, origin);
       let pn;
       try { pn = new URL(abs).pathname; } catch { continue; }
       if (NOT_A_PAGE.test(pn) || kindOf(pn, shape.flat) === 'transaction') continue;
@@ -1110,10 +1117,29 @@ async function fromLinks(origin, fetched) {
   return [origin + '/', ...abs];
 }
 
-const path = (u) => { try { const x = new URL(u); return x.pathname.replace(/\/?$/, '/') + x.search; } catch { return u; } };
+/* A folder gets its trailing slash; a file does not. `/about.html/` is not
+ * the page `/about.html`, and a call note that hands a rep that address sends
+ * them, and our own re-check, to the wrong place (muskokahydrovac.com,
+ * 2026-12-29: four true points lost because every URL was re-fetched with a
+ * slash the site never had). */
+const path = (u) => {
+  try {
+    const x = new URL(u);
+    const p = /\/[^/]+\.[a-z0-9]{2,5}$/i.test(x.pathname) ? x.pathname : x.pathname.replace(/\/?$/, '/');
+    return p + x.search;
+  } catch { return u; }
+};
 const sameSite = (u, origin) => { try { return new URL(u).host.replace(/^www\./, '') === new URL(origin).host.replace(/^www\./, ''); } catch { return false; } };
 /* `https://x.ca` and `https://x.ca/` are one page, and both were being
  * crawled -- the home page appeared twice in the first real run. */
+const onOrigin = (u, origin) => {
+  try {
+    const x = new URL(u); const o = new URL(origin);
+    if (x.hostname.replace(/^www\./, '') !== o.hostname.replace(/^www\./, '')) return u;
+    x.protocol = o.protocol; x.host = o.host;
+    return x.toString();
+  } catch { return u; }
+};
 const urlKey = (u) => {
   try { const x = new URL(u); x.hash = ''; x.search = ''; x.pathname = x.pathname.replace(/\/+$/, '') || '/'; return x.toString(); }
   catch { return u; }
