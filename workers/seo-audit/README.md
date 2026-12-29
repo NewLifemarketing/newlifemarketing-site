@@ -38,6 +38,18 @@ in the browser. A grid computed here would be thrown away the moment somebody
 corrected a service, and a second round trip to redo arithmetic is a round trip
 for nothing.
 
+## The full crawl lives here too, and never reaches the endpoint
+
+`audit(target, env, profile, { full: true })` reads every sitemap and follows
+every internal link, with no page cap. A Worker cannot do that (50
+subrequests), so it is only ever called from Node: seo-system's
+`optimization/seo-audit/scripts/crawl-full.mjs` imports this file. The HTTP
+handler passes no options, so the public endpoint is unchanged and nobody can
+ask it for a full crawl. One crawler, two hosts, so the nightly sales audit and
+the public page cannot disagree about what a title or a page is.
+
+Exported for that: `audit`, `normaliseTarget`, `assess`.
+
 ## Three things to know before this goes public
 
 **The page cap is set by the subrequest ceiling, not by taste.** A Worker gets
