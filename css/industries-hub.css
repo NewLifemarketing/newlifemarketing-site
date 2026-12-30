@@ -63,6 +63,6 @@ a.ih-card:hover .ih-card-media img { transform: scale(1.04); }
 .ih-page .cta-band .hero-ctas { margin-top: 1.8rem; }
 
 /* ---- Featured cards: industry name is the headline, one short subline ---- */
-.ih-features .cs-feature h3 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); line-height: 1; text-transform: uppercase; font-style: italic; letter-spacing: -0.01em; }
+.ih-features .cs-feature h3 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); line-height: 1; text-transform: none; font-style: italic; letter-spacing: -0.01em; }
 .ih-features .cs-feature p.ih-sub { font-size: clamp(1.05rem, 1.5vw, 1.25rem); font-weight: 600; color: rgba(255, 255, 255, 0.9); line-height: 1.4; }
 @media (max-width: 860px) { .ih-features .cs-feature h3 { font-size: 2rem; } }

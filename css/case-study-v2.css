@@ -17,7 +17,7 @@
   margin-top:-88px}
 .csx-hero .wrap{position:relative;z-index:1}
 .csx-logo{display:block;margin:0 auto 1.6rem;height:clamp(64px,8vw,96px);width:auto;max-width:min(380px,80%)}
-.csx-hero h1{font-family:var(--font-display);font-style:italic;font-weight:900;text-transform:uppercase;
+.csx-hero h1{font-family:var(--font-display);font-style:italic;font-weight:900;text-transform:none;
   color:#fff;margin:0 auto;max-width:900px;font-size:clamp(2.1rem,5.2vw,3.9rem);line-height:1.04;letter-spacing:-.01em}
 .csx-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin:1.6rem 0 0;padding:0;list-style:none}
 .csx-tags li{background:#fff;color:var(--cs-color,#13233A);font-weight:700;font-size:.95rem;
@@ -38,7 +38,7 @@
 
 /* ---- shared section heading ---------------------------------------------- */
 .csx-band{padding:clamp(3.5rem,7vw,5.5rem) 0}
-.csx-h{font-family:var(--font-display);font-style:italic;font-weight:900;text-transform:uppercase;
+.csx-h{font-family:var(--font-display);font-style:italic;font-weight:900;text-transform:none;
   text-align:center;margin:0 0 2rem;font-size:clamp(1.8rem,3.4vw,2.6rem);line-height:1.05}
 
 /* ---- the issue: the homepage's navy panel, centred ------------------------
